@@ -44,6 +44,7 @@ function tone(freq, seconds, volume = 0.25, type = 'sine') {
 
 export const beep = {
   count: () => tone(660, 0.12, 0.25),
+  tick: () => tone(1250, 0.05, 0.14),
   go: () => {
     tone(880, 0.35, 0.3);
   },
@@ -67,6 +68,16 @@ export function say(text) {
   } catch {
     /* no speech */
   }
+}
+
+/** Speak only if nothing else is being said (used for rep counts). */
+export function sayIfIdle(text) {
+  try {
+    if (globalThis.speechSynthesis?.speaking) return;
+  } catch {
+    return;
+  }
+  say(text);
 }
 
 export function hush() {

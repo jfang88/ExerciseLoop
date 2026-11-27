@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentStreak, dailyTotals, summarize } from '../src/stats.js';
+import { currentStreak, dailyTotals, summarize, warmupStatus } from '../src/stats.js';
 
 const day = 864e5;
 const noon = new Date(2026, 10, 27, 12, 0, 0).getTime();
@@ -29,4 +29,13 @@ test('daily totals are oldest first and include empty days', () => {
   const h = [{ at: noon, totalSeconds: 100 }, { at: noon - 3600e3, totalSeconds: 50 }, { at: noon - 2 * day, totalSeconds: 30 }];
   const d = dailyTotals(h, 3, noon);
   assert.deepEqual(d.map((x) => x.seconds), [30, 0, 150]);
+});
+
+test('warm-up status: cold with no history, warm right after a workout, cold again after the gap', () => {
+  assert.deepEqual(warmupStatus([], 2, noon), { warm: false, last: null, minutesAgo: null });
+  const h = [{ at: noon - 30 * 60e3 }, { at: noon - day }];
+  assert.equal(warmupStatus(h, 2, noon).warm, true);
+  assert.equal(warmupStatus(h, 2, noon).minutesAgo, 30);
+  assert.equal(warmupStatus(h, 2, noon + 2 * 3600e3).warm, false);
+  assert.equal(warmupStatus(h, 6, noon + 2 * 3600e3).warm, true);
 });

@@ -148,6 +148,8 @@ section { margin-bottom: 24px; }
 .card-empty { border-style: dashed; box-shadow: none; background: transparent; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .chip { font-size: .75rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+.chip-place { background: color-mix(in srgb, var(--c-core) 16%, transparent); color: var(--c-core); }
+.tag-place { background: color-mix(in srgb, var(--c-core) 16%, transparent); color: var(--c-core); }
 .chip-quiet { background: color-mix(in srgb, var(--c-stretch) 16%, transparent); color: var(--c-stretch); }
 .tag { font-size: .7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); vertical-align: 2px; margin-left: 4px; }
 
@@ -208,11 +210,17 @@ select {
   color: var(--muted); background: color-mix(in srgb, currentColor 11%, transparent);
 }
 .thumb.sm { width: 40px; height: 40px; border-radius: 9px; padding: 2px; }
+.thumb.xs { width: 34px; height: 34px; border-radius: 8px; padding: 1px; }
 .thumb[data-cat="cardio"] { color: var(--c-cardio); }
 .thumb[data-cat="legs"] { color: var(--c-legs); }
 .thumb[data-cat="core"] { color: var(--c-core); }
 .thumb[data-cat="upper"] { color: var(--c-upper); }
 .thumb[data-cat="stretch"] { color: var(--c-stretch); }
+
+/* Warm-up nudge */
+.warmup-first { padding: 16px; border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.warmup-first .muted { margin-bottom: 12px; }
+.link-btn { color: var(--accent); font-weight: 700; font-size: .9rem; text-decoration: none; }
 
 /* Move lists */
 .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
@@ -237,13 +245,24 @@ select {
 .edit-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); }
 .edit-list li:first-child { border-top: 0; }
 .edit-name { flex: 1; font-weight: 600; min-width: 0; }
+/* Name on top, amount underneath, reorder buttons on the right. */
+.edit-list li[data-i] { display: grid; grid-template-columns: 34px 1fr auto; column-gap: 10px; row-gap: 6px; align-items: center; }
+.edit-list li[data-i] .thumb { grid-row: 1 / span 2; }
+.edit-list li[data-i] .edit-name { grid-column: 2; grid-row: 1; }
+.edit-list li[data-i] .sec-input { grid-column: 2; grid-row: 2; }
+.edit-list li[data-i] .row-btns { grid-column: 3; grid-row: 1 / span 2; }
 .sec-input { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: .85rem; }
 .sec-input input {
   width: 56px; height: 36px; text-align: center; border-radius: 8px; border: 1px solid var(--border);
   background: var(--surface-2); font-weight: 700; -moz-appearance: textfield; appearance: textfield;
 }
+.sec-input .unit {
+  min-width: 40px; height: 36px; padding: 0 8px; border-radius: 8px; border: 1px dashed var(--border);
+  background: transparent; color: var(--muted); font-weight: 700; font-size: .8rem;
+}
+.sec-input .unit:hover { color: var(--text); border-color: var(--muted); }
 .row-btns { display: flex; gap: 2px; }
-.row-btns button { width: 34px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: grid; place-items: center; }
+.row-btns button { width: 30px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); display: grid; place-items: center; }
 .row-btns button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
 .row-btns button:disabled { opacity: .3; cursor: default; }
 
@@ -386,6 +405,7 @@ body.playing .app { padding: 0; max-width: none; }
 .player.with-fig .ring-fig { display: block; }
 .player.with-fig .ring-num { inset: 61% 0 auto 0; display: block; text-align: center; line-height: 1; font-size: 21cqw; }
 .player.with-fig .ring-paused { bottom: auto; top: 9%; }
+.ring-num small { font-size: .4em; font-weight: 700; opacity: .75; margin-left: .03em; letter-spacing: 0; }
 .player.with-fig.phase-rest .ring-fig, .player.with-fig.phase-round-rest .ring-fig, .player.with-fig.phase-prep .ring-fig { opacity: .78; }
 .player.with-fig.is-paused .ring-fig { opacity: .5; }
 

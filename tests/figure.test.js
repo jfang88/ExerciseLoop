@@ -48,7 +48,8 @@ test('figures stay inside the frame', () => {
         assert.ok(Number.isFinite(p[0]) && Number.isFinite(p[1]), `${id} @${ph} has a non-finite point`);
         assert.ok(inside(p), `${id} @${ph} leaves the frame at ${p.map((v) => v.toFixed(1))}`);
       }
-      assert.ok(s.head[1] + LEN.head <= GROUND + 1, `${id} @${ph} head goes through the floor`);
+      // Standing moves keep the head well clear of the floor; floor moves may rest on it.
+      assert.ok(s.head[1] + LEN.head <= GROUND + (move.floor ? 4.5 : 1), `${id} @${ph} head goes through the floor`);
     }
   }
 });

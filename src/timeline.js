@@ -9,14 +9,18 @@
 // Endless routines (rounds = 0) produce segments on demand, so the plan has
 // no fixed length and `total` is Infinity.
 
-import { getExercise, lowImpactId } from './exercises.js';
+import { getExercise, getTempo, lowImpactId } from './exercises.js';
 
 export const LIMITS = Object.freeze({
   work: [5, 600],
+  reps: [1, 100],
   rest: [0, 300],
   roundRest: [0, 600],
   rounds: [0, 50],
 });
+
+/** Rep speed multipliers (applied to each move's seconds-per-rep). */
+export const PACES = Object.freeze({ slow: 1.3, steady: 1, fast: 0.75 });
 
 export function clampInt(value, [min, max], fallback = min) {
   const n = Math.round(Number(value));
@@ -34,21 +38,29 @@ export function normalizeRoutine(r) {
     rest: clampInt(r.rest, LIMITS.rest, 0),
     rounds: clampInt(r.rounds, LIMITS.rounds, 1),
     roundRest: clampInt(r.roundRest, LIMITS.roundRest, 0),
+    pace: PACES[r.pace] ? r.pace : 'steady',
     items: (r.items || [])
       .filter((it) => it && it.id)
-      .map((it) => (it.work == null || it.work === '' ? { id: it.id } : { id: it.id, work: clampInt(it.work, LIMITS.work, work) })),
+      .map((it) => {
+        if (it.reps != null && it.reps !== '') return { id: it.id, reps: clampInt(it.reps, LIMITS.reps, 10) };
+        return it.work == null || it.work === '' ? { id: it.id } : { id: it.id, work: clampInt(it.work, LIMITS.work, work) };
+      }),
   };
 }
 
 /** Resolve routine items into exercises with concrete durations. */
 export function resolveMoves(routine, { lowImpact = false } = {}) {
+  const pace = PACES[routine.pace] ?? 1;
   return routine.items.map((it) => {
     const id = lowImpact ? lowImpactId(it.id) : it.id;
-    return {
-      exercise: getExercise(id),
-      swappedFrom: id !== it.id ? getExercise(it.id) : null,
-      work: it.work ?? routine.work,
-    };
+    const exercise = getExercise(id);
+    const base = { exercise, swappedFrom: id !== it.id ? getExercise(it.id) : null };
+    if (it.reps != null) {
+      // Counted reps: the move lasts reps × seconds-per-rep at the chosen pace.
+      const tempo = Math.round(getTempo(exercise) * pace * 100) / 100;
+      return { ...base, reps: it.reps, tempo, work: Math.round(it.reps * tempo * 100) / 100 };
+    }
+    return { ...base, work: it.work ?? routine.work };
   });
 }
 
@@ -70,7 +82,7 @@ export function createPlan(routineIn, { prep = 10, lowImpact = false } = {}) {
   const template = [];
   moves.forEach((mv, i) => {
     const next = moves[(i + 1) % count];
-    template.push({ kind: 'work', duration: mv.work, exercise: mv.exercise, swappedFrom: mv.swappedFrom, move: i + 1, upNext: next.exercise });
+    template.push({ kind: 'work', duration: mv.work, exercise: mv.exercise, swappedFrom: mv.swappedFrom, move: i + 1, upNext: next.exercise, ...(mv.reps ? { reps: mv.reps, tempo: mv.tempo } : {}) });
     if (i < count - 1 && routine.rest > 0) {
       template.push({ kind: 'rest', duration: routine.rest, exercise: next.exercise, move: i + 2, upNext: next.exercise });
     }

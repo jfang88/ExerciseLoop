@@ -1,12 +1,16 @@
-// Built-in routines. All moves are done standing.
+// Built-in routines. All are standing except the Original 7, which keeps the
+// classic floor and chair moves.
 //
 // Routine shape:
 //   id, name, blurb
+//   warmup     true for warm-ups (shown first on the home screen when you're cold)
+//   pace       rep speed for moves counted in reps: slow | steady | fast
 //   work       default seconds per move
 //   rest       seconds between moves (0 = straight into the next move)
 //   rounds     times to loop the circuit (0 = endless, loops until you stop)
 //   roundRest  seconds between rounds (0 = straight back into round 1)
-//   items      [{ id, work? }] where work overrides the default for that move
+//   items      [{ id, work? }] where work overrides the default for that move,
+//              or [{ id, reps }] to count reps instead of timing the move
 
 const m = (...ids) => ids.map((id) => (typeof id === 'string' ? { id } : id));
 
@@ -23,6 +27,17 @@ export const PRESETS = [
     ),
   },
   {
+    id: 'original-7',
+    name: 'Original 7',
+    blurb: 'The 2013 circuit by Brett Klika and Chris Jordan, floor and chair moves included. 30 seconds each, 10 seconds to switch. Repeat 2–3 times for a longer session.',
+    work: 30, rest: 10, rounds: 1, roundRest: 0,
+    items: m(
+      'jumping-jacks', 'wall-sit', 'push-ups', 'crunches',
+      'step-ups', 'squats', 'triceps-dips', 'plank',
+      'high-knees', 'lunges', 'push-up-rotation', 'side-plank',
+    ),
+  },
+  {
     id: 'quiet-7',
     name: 'Quiet 7',
     blurb: 'No jumping and no noise. Good for apartments, early mornings and sore knees.',
@@ -36,9 +51,9 @@ export const PRESETS = [
   {
     id: 'no-dump',
     name: 'Nitric Oxide Dump',
-    blurb: 'The quick four-move routine popularised by Dr. Zach Bush. Aim for about 10 fast reps per move, three rounds. Repeat a few times a day.',
-    work: 15, rest: 0, rounds: 3, roundRest: 5,
-    items: m('squats', 'arm-raises', 'arm-jacks', 'shoulder-press'),
+    blurb: 'The quick four-move routine popularised by Dr. Zach Bush: 10 reps of each move, three rounds, counted out loud. Repeat a few times a day.',
+    work: 15, rest: 0, rounds: 3, roundRest: 5, pace: 'steady',
+    items: [{ id: 'squats', reps: 10 }, { id: 'arm-raises', reps: 10 }, { id: 'arm-jacks', reps: 10 }, { id: 'shoulder-press', reps: 10 }],
   },
   {
     id: 'ladder-7',
@@ -76,9 +91,18 @@ export const PRESETS = [
     items: m('step-jacks', 'squats', 'knee-to-elbow', 'wall-push-ups', 'side-lunges', 'shadow-boxing'),
   },
   {
+    id: 'warm-up-2',
+    name: 'Warm-Up 2',
+    blurb: 'Two quick minutes to get blood moving before any workout.',
+    warmup: true,
+    work: 20, rest: 0, rounds: 1, roundRest: 0,
+    items: m('arm-circles', 'march', 'torso-twists', 'good-mornings', 'step-jacks', 'squats'),
+  },
+  {
     id: 'warm-up-3',
     name: 'Warm-Up 3',
     blurb: 'Three easy minutes to loosen up before a harder circuit.',
+    warmup: true,
     work: 30, rest: 0, rounds: 1, roundRest: 0,
     items: m('arm-circles', 'march', 'torso-twists', 'good-mornings', 'side-lunges', 'shoulder-rolls'),
   },

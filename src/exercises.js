@@ -1,4 +1,5 @@
-// Exercise library. Every move is done standing. Nothing goes on the floor.
+// Exercise library. Almost every move is done standing. The exceptions are
+// the classic floor and chair moves used by the Original 7 (marked `place`).
 //
 // Fields:
 //   id        stable key used by routines and history
@@ -9,13 +10,15 @@
 //             calls "switch sides" halfway through the interval
 //   easier    id of the low-impact swap used by Low-impact mode
 //   cue       one-line form tip shown on screen
+//   place     "floor" or "chair" for the few moves that are not standing
+//   tempo     seconds per rep when a routine counts reps (defaults by category)
 
 export const CATEGORIES = {
-  cardio: { label: 'Cardio' },
-  legs: { label: 'Legs' },
-  core: { label: 'Core' },
-  upper: { label: 'Upper body' },
-  stretch: { label: 'Stretch' },
+  cardio: { label: 'Cardio', tempo: 1 },
+  legs: { label: 'Legs', tempo: 2 },
+  core: { label: 'Core', tempo: 2 },
+  upper: { label: 'Upper body', tempo: 1.6 },
+  stretch: { label: 'Stretch', tempo: 3 },
 };
 
 const list = [
@@ -38,13 +41,13 @@ const list = [
     cue: 'Step wide to the side and tap the other foot behind you. Alternate.' },
   { id: 'shadow-boxing', name: 'Shadow Boxing', cat: 'cardio', impact: 'low',
     cue: 'Light on your feet, fast straight punches. Rotate through the torso.' },
-  { id: 'arm-jacks', name: 'Non-Jumping Jacks', cat: 'cardio', impact: 'low',
+  { id: 'arm-jacks', name: 'Non-Jumping Jacks', cat: 'cardio', impact: 'low', tempo: 1,
     cue: 'Feet stay planted. Sweep both arms out and overhead like a jumping jack, then back down. Fast.' },
   { id: 'fast-feet', name: 'Fast Feet', cat: 'cardio', impact: 'high', easier: 'march',
     cue: 'Quarter-squat stance, feet patter as fast as you can.' },
 
   // Legs
-  { id: 'squats', name: 'Bodyweight Squats', cat: 'legs', impact: 'low',
+  { id: 'squats', name: 'Bodyweight Squats', cat: 'legs', impact: 'low', tempo: 1.5,
     cue: 'Feet shoulder-width, sit hips back and down, chest up, drive through heels.' },
   { id: 'jump-squats', name: 'Jump Squats', cat: 'legs', impact: 'high', easier: 'squat-calf-raise',
     cue: 'Squat down, explode up, land softly back into the squat.' },
@@ -60,6 +63,10 @@ const list = [
     cue: 'Step wide, sit into one hip with the other leg straight. Alternate.' },
   { id: 'curtsy-lunges', name: 'Curtsy Lunges', cat: 'legs', impact: 'low',
     cue: 'Step one leg diagonally behind the other and lower. Alternate.' },
+  { id: 'lunges', name: 'Alternating Lunges', cat: 'legs', impact: 'low', tempo: 2.2,
+    cue: 'Step forward and lower until both knees bend to about 90°, then push back. Alternate legs.' },
+  { id: 'step-ups', name: 'Step-Ups onto a Chair', cat: 'legs', impact: 'low', place: 'chair', tempo: 2.4,
+    cue: 'Step up onto a sturdy chair or step, stand tall, step back down. Alternate the lead leg.' },
   { id: 'calf-raises', name: 'Calf Raises', cat: 'legs', impact: 'low',
     cue: 'Rise up onto your toes, pause, lower slowly.' },
   { id: 'good-mornings', name: 'Good Mornings', cat: 'legs', impact: 'low',
@@ -82,6 +89,12 @@ const list = [
     cue: 'One arm overhead, bend sideways from the waist. Alternate sides.' },
   { id: 'standing-bird-dog', name: 'Standing Bird Dog', cat: 'core', impact: 'low', sides: true,
     cue: 'Reach one arm forward and the opposite leg back, then crunch them together.' },
+  { id: 'crunches', name: 'Abdominal Crunches', cat: 'core', impact: 'low', place: 'floor', tempo: 1.8,
+    cue: 'Lie on your back, knees bent. Curl your shoulders off the floor, then lower slowly.' },
+  { id: 'plank', name: 'Plank', cat: 'core', impact: 'low', place: 'floor',
+    cue: 'Forearms on the floor, elbows under shoulders, body in one straight line. Hold.' },
+  { id: 'side-plank', name: 'Side Plank', cat: 'core', impact: 'low', place: 'floor', sides: true,
+    cue: 'On one forearm, feet stacked, lift your hips into a straight line. Switch sides halfway.' },
   { id: 'core-brace', name: 'Standing Core Brace', cat: 'core', impact: 'low',
     cue: 'Arms straight out in front, brace your abs hard, slow breaths. Hold.' },
 
@@ -90,13 +103,19 @@ const list = [
     cue: 'Hands on the wall at shoulder height, lower your chest in, push away.' },
   { id: 'wall-push-up-rotation', name: 'Wall Push-Up + Rotation', cat: 'upper', impact: 'low',
     cue: 'Wall push-up, then turn and reach one arm to the ceiling. Alternate.' },
+  { id: 'push-ups', name: 'Push-Ups', cat: 'upper', impact: 'low', place: 'floor', tempo: 2,
+    cue: 'Hands under shoulders, body straight, lower your chest towards the floor and press up. Easier: knees down.' },
+  { id: 'push-up-rotation', name: 'Push-Up and Rotation', cat: 'upper', impact: 'low', place: 'floor', tempo: 3.2,
+    cue: 'Do a push-up, then rotate into a side plank with one arm to the ceiling. Alternate sides.' },
+  { id: 'triceps-dips', name: 'Triceps Dips on a Chair', cat: 'upper', impact: 'low', place: 'chair', tempo: 2.2,
+    cue: 'Hands on the front edge of a sturdy chair behind you. Bend your elbows to lower, then press up.' },
   { id: 'arm-circles', name: 'Arm Circles', cat: 'upper', impact: 'low',
     cue: 'Arms straight out to the sides, small fast circles. Switch direction halfway.' },
   { id: 'overhead-punches', name: 'Overhead Punches', cat: 'upper', impact: 'low',
     cue: 'Punch straight up towards the ceiling, alternating arms, core tight.' },
-  { id: 'arm-raises', name: 'Alternating Arm Raises', cat: 'upper', impact: 'low',
+  { id: 'arm-raises', name: 'Alternating Arm Raises', cat: 'upper', impact: 'low', tempo: 1,
     cue: 'Swing one straight arm up to shoulder height, then the other. Quick and controlled.' },
-  { id: 'shoulder-press', name: 'Overhead Press', cat: 'upper', impact: 'low',
+  { id: 'shoulder-press', name: 'Overhead Press', cat: 'upper', impact: 'low', tempo: 1.2,
     cue: 'Fists by your shoulders, press both arms straight up overhead, then back down.' },
   { id: 'triceps-pulses', name: 'Triceps Pulses', cat: 'upper', impact: 'low',
     cue: 'Hinge slightly, arms straight back, palms up, pulse them up and back.' },
@@ -129,6 +148,11 @@ export const EXERCISE_LIST = Object.freeze(list.map((e) => EXERCISES[e.id]));
 
 export function getExercise(id) {
   return EXERCISES[id] || { id, name: id, cat: 'cardio', impact: 'low', cue: '' };
+}
+
+/** Seconds per rep at a steady pace. */
+export function getTempo(ex) {
+  return ex.tempo ?? CATEGORIES[ex.cat]?.tempo ?? 2;
 }
 
 /** Return the low-impact swap for an exercise id (or the id itself). */

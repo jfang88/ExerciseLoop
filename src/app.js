@@ -2,11 +2,11 @@
 
 import { CATEGORIES, EXERCISE_LIST, EXERCISES, getExercise, lowImpactId } from './exercises.js';
 import { PRESETS, COOL_DOWN_ID } from './presets.js';
-import { createPlan, formatTime, normalizeRoutine, resolveMoves, routineSeconds, roundSeconds, LIMITS, clampInt } from './timeline.js';
+import { createPlan, formatTime, normalizeRoutine, resolveMoves, routineSeconds, roundSeconds, LIMITS, PACES, clampInt } from './timeline.js';
 import { WorkoutEngine } from './engine.js';
 import * as store from './storage.js';
-import { summarize, dailyTotals, dayKey } from './stats.js';
-import { beep, say, hush, buzz, unlockAudio, keepAwake } from './coach.js';
+import { summarize, dailyTotals, dayKey, warmupStatus } from './stats.js';
+import { beep, say, sayIfIdle, hush, buzz, unlockAudio, keepAwake } from './coach.js';
 import { icon } from './icons.js';
 import { attachFigure, hydrateFigures } from './figure.js';
 
@@ -33,11 +33,37 @@ function plural(n, word) {
   return `${n} ${word}${n === 1 ? '' : 's'}`;
 }
 
-function workLabel(routine) {
-  const secs = routine.items.map((it) => it.work ?? routine.work);
-  const lo = Math.min(...secs);
-  const hi = Math.max(...secs);
-  return lo === hi ? `${lo}s` : `${lo}–${hi}s`;
+function range(values, unit) {
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  return lo === hi ? `${lo}${unit}` : `${lo}–${hi}${unit}`;
+}
+
+/** How a routine's moves are measured: seconds, counted reps, or a mix. */
+function workInfo(routine) {
+  const timed = routine.items.filter((it) => it.reps == null).map((it) => it.work ?? routine.work);
+  const reps = routine.items.filter((it) => it.reps != null).map((it) => it.reps);
+  if (!reps.length) return { chip: `${range(timed, 's')} on`, tile: range(timed, 's'), label: 'work' };
+  if (!timed.length) return { chip: range(reps, ' reps'), tile: range(reps, ''), label: 'reps each' };
+  return { chip: 'Reps + timed', tile: 'Mixed', label: 'work' };
+}
+
+/** "Floor", "Chair" or "Floor + chair" when a routine leaves standing moves. */
+function placeLabel(routine) {
+  const places = [...new Set(routine.items.map((it) => EXERCISES[it.id]?.place).filter(Boolean))].sort();
+  return places.map((p, i) => (i ? p : p[0].toUpperCase() + p.slice(1))).join(' + ');
+}
+
+function placeTag(ex) {
+  return ex.place ? ` <span class="tag tag-place">${ex.place}</span>` : '';
+}
+
+function timeAgo(minutes) {
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 36) return `${plural(hours, 'hour')} ago`;
+  return `${plural(Math.round(hours / 24), 'day')} ago`;
 }
 
 function toast(msg) {
@@ -105,6 +131,7 @@ function routineCard(r, settings) {
   const rounds = r.rounds === 0 ? 'Endless' : plural(r.rounds, 'round');
   const rest = r.rest ? `${r.rest}s rest` : 'No rest';
   const quiet = !hasHighImpact(r) || settings.lowImpact;
+  const place = placeLabel(r);
   return `
     <a class="card" href="#/r/${esc(r.id)}">
       <div class="card-top">
@@ -114,10 +141,11 @@ function routineCard(r, settings) {
       ${r.blurb ? `<p>${esc(r.blurb)}</p>` : ''}
       <div class="chips">
         <span class="chip">${plural(n, 'move')}</span>
-        <span class="chip">${esc(workLabel(r))} on</span>
+        <span class="chip">${esc(workInfo(r).chip)}</span>
         <span class="chip">${esc(rest)}</span>
         <span class="chip">${esc(rounds)}</span>
         ${quiet ? '<span class="chip chip-quiet">No jumping</span>' : ''}
+        ${place ? `<span class="chip chip-place">${esc(place)}</span>` : ''}
       </div>
     </a>`;
 }
@@ -130,32 +158,59 @@ function statTile(value, label) {
 
 function homeView() {
   const settings = store.getSettings();
-  const s = summarize(store.getHistory());
+  const history = store.getHistory();
+  const s = summarize(history);
   const mine = store.listRoutines();
+
+  // Warm-ups go first when you have not trained for a while, and drop to the
+  // end when you are still warm from a recent session.
+  const reorder = settings.warmupFirst !== false;
+  const status = warmupStatus(history, settings.warmupGapHours ?? 2);
+  const warmups = reorder ? [...PRESETS.filter((r) => r.warmup), ...mine.filter((r) => r.warmup)] : [];
+  const myList = reorder ? mine.filter((r) => !r.warmup) : mine;
+  const presetList = reorder ? PRESETS.filter((r) => !r.warmup) : PRESETS;
+  const warmupCards = warmups.map((r) => routineCard(normalizeRoutine(r), settings)).join('');
+  const warmupTop = reorder && !status.warm && warmups.length ? `
+    <section class="warmup-first">
+      <div class="section-head">
+        <h2>Start with a warm-up</h2>
+        <a class="link-btn" href="#/settings">Change</a>
+      </div>
+      <p class="muted">${status.last ? `Your last workout was ${esc(timeAgo(status.minutesAgo))}. Loosen up first.` : 'Loosen up before your first workout.'}</p>
+      <div class="cards">${warmupCards}</div>
+    </section>` : '';
+  const warmupBottom = reorder && status.warm && warmups.length ? `
+    <section>
+      <div class="section-head"><h2>Warm-ups</h2></div>
+      <p class="muted">You trained ${esc(timeAgo(status.minutesAgo))}, so you're still warm. Warm-ups are down here for now.</p>
+      <div class="cards">${warmupCards}</div>
+    </section>` : '';
   root.innerHTML = `
     <header class="page-head">
       <p class="eyebrow">${esc(greeting())}</p>
       <h1>Exercise Loop</h1>
-      <p class="lede">Standing interval workouts. No mat, no floor, no equipment. Pick a loop and press start.</p>
+      <p class="lede">Short interval workouts, almost all standing. No mat or equipment needed. Pick a loop and press start.</p>
     </header>
     <section class="stat-row" aria-label="Your progress">
       ${statTile(s.streak, s.streak === 1 ? 'day streak' : 'day streak')}
       ${statTile(s.weekMinutes, 'min this week')}
       ${statTile(s.weekSessions, 'sessions this week')}
     </section>
+    ${warmupTop}
     <section>
       <div class="section-head">
         <h2>Your routines</h2>
         <a class="btn small" href="#/new">${icon.plus(16)} New</a>
       </div>
-      ${mine.length
-        ? `<div class="cards">${mine.map((r) => routineCard(normalizeRoutine(r), settings)).join('')}</div>`
+      ${myList.length
+        ? `<div class="cards">${myList.map((r) => routineCard(normalizeRoutine(r), settings)).join('')}</div>`
         : `<a class="card card-empty" href="#/new"><h3>Build your own loop</h3><p>Pick standing moves, set work and rest times, choose how many rounds (or loop forever).</p></a>`}
     </section>
     <section>
       <div class="section-head"><h2>Workouts</h2></div>
-      <div class="cards">${PRESETS.map((r) => routineCard(r, settings)).join('')}</div>
-    </section>`;
+      <div class="cards">${presetList.map((r) => routineCard(r, settings)).join('')}</div>
+    </section>
+    ${warmupBottom}`;
 }
 
 function detailView(id) {
@@ -176,7 +231,7 @@ function detailView(id) {
     <section class="summary-grid">
       ${statTile(Number.isFinite(total) ? formatTime(total) : '∞', Number.isFinite(total) ? 'total' : 'until you stop')}
       ${statTile(r.items.length, 'moves')}
-      ${statTile(workLabel(r), 'work')}
+      ${statTile(workInfo(r).tile, workInfo(r).label)}
       ${statTile(r.rest ? `${r.rest}s` : '0s', 'rest')}
       ${statTile(r.rounds === 0 ? '∞' : r.rounds, r.rounds === 1 ? 'round' : 'rounds')}
     </section>
@@ -192,17 +247,19 @@ function detailView(id) {
           <li>
             <span class="thumb" data-cat="${mv.exercise.cat}" data-fig="${esc(mv.exercise.id)}" title="${esc(CATEGORIES[mv.exercise.cat]?.label)}"></span>
             <div class="move-text">
-              <b>${esc(mv.exercise.name)}${mv.exercise.sides ? ' <span class="tag">each side</span>' : ''}</b>
+              <b>${esc(mv.exercise.name)}${mv.exercise.sides ? ' <span class="tag">each side</span>' : ''}${placeTag(mv.exercise)}</b>
               <small>${esc(mv.exercise.cue)}</small>
               ${mv.swappedFrom ? `<small class="swap">Swapped in for ${esc(mv.swappedFrom.name)}</small>` : ''}
             </div>
-            <span class="move-sec">${mv.work}s</span>
+            <span class="move-sec">${mv.reps ? `${mv.reps} reps` : `${mv.work}s`}</span>
           </li>`).join('')}
       </ol>
       <p class="loop-note">
         ${r.rest ? `${r.rest}s rest between moves.` : 'No rest between moves: straight into the next.'}
         ${r.rounds === 1 ? '' : r.roundRest ? ` ${r.roundRest}s break between rounds.` : ' Straight back into the next round.'}
         ${r.rounds === 0 ? ' Loops until you stop.' : r.rounds > 1 ? ` ${r.rounds} rounds.` : ''}
+        ${moves.some((mv) => mv.reps) ? ` Reps are counted out loud at a ${esc(r.pace)} pace.` : ''}
+        ${placeLabel(r) ? ' Moves marked floor or chair need a clear patch of floor or a sturdy chair.' : ''}
       </p>
     </section>
     <div class="action-bar">
@@ -249,7 +306,7 @@ function editorView(id) {
   const editingCustom = source && !source.builtIn;
   const draft = source
     ? structuredClone({ ...normalizeRoutine(source), ...(source.builtIn ? { id: undefined, name: `My ${source.name}`, blurb: source.blurb } : {}) })
-    : { name: '', blurb: '', work: 30, rest: 10, rounds: 2, roundRest: 20, items: [] };
+    : { name: '', blurb: '', work: 30, rest: 10, rounds: 2, roundRest: 20, pace: 'steady', items: [] };
   delete draft.builtIn;
   let lastRounds = draft.rounds || 2;
   let pickerCat = 'all';
@@ -285,6 +342,12 @@ function editorView(id) {
       </div>
       <div id="rounds-row">${stepper('rounds', 'Rounds', 'Times through the circuit', 1)}</div>
       ${stepper('roundRest', 'Rest between rounds', '0 = straight back in', 5)}
+      <div class="field-row">
+        <span class="field-label"><b>Rep pace</b><small>Speed for moves counted in reps</small></span>
+        <select id="f-pace">
+          ${Object.keys(PACES).map((p) => `<option value="${p}" ${draft.pace === p ? 'selected' : ''}>${p[0].toUpperCase() + p.slice(1)}</option>`).join('')}
+        </select>
+      </div>
     </section>
     <section class="panel">
       <div class="section-head">
@@ -318,12 +381,14 @@ function editorView(id) {
         const ex = getExercise(it.id);
         return `
           <li data-i="${i}">
-            <span class="dot cat-${ex.cat}"></span>
-            <span class="edit-name">${esc(ex.name)}${ex.impact === 'high' ? ' <span class="tag">jumps</span>' : ''}</span>
-            <label class="sec-input">
-              <input type="number" inputmode="numeric" min="${LIMITS.work[0]}" max="${LIMITS.work[1]}" placeholder="${draft.work}" value="${it.work ?? ''}" aria-label="${esc(ex.name)} seconds">
-              <span>s</span>
-            </label>
+            <span class="thumb xs" data-cat="${ex.cat}" data-fig="${esc(ex.id)}"></span>
+            <span class="edit-name">${esc(ex.name)}${ex.impact === 'high' ? ' <span class="tag">jumps</span>' : ''}${placeTag(ex)}</span>
+            <div class="sec-input">
+              ${it.reps != null
+                ? `<input type="number" inputmode="numeric" min="${LIMITS.reps[0]}" max="${LIMITS.reps[1]}" value="${it.reps}" aria-label="${esc(ex.name)} reps">`
+                : `<input type="number" inputmode="numeric" min="${LIMITS.work[0]}" max="${LIMITS.work[1]}" placeholder="${draft.work}" value="${it.work ?? ''}" aria-label="${esc(ex.name)} seconds">`}
+              <button type="button" class="unit" data-act="unit" aria-label="Switch between seconds and reps">${it.reps != null ? 'reps' : 's'}</button>
+            </div>
             <div class="row-btns">
               <button type="button" data-act="up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${icon.up(16)}</button>
               <button type="button" data-act="down" aria-label="Move down" ${i === draft.items.length - 1 ? 'disabled' : ''}>${icon.down(16)}</button>
@@ -332,6 +397,7 @@ function editorView(id) {
           </li>`;
       }).join('');
     }
+    hydrateFigures(list);
     refreshTotal();
   };
 
@@ -349,7 +415,7 @@ function editorView(id) {
         ${list.map((e) => `
           <button type="button" class="pick" data-add="${e.id}" title="${esc(e.cue)}">
             <span class="thumb sm" data-cat="${e.cat}" data-fig="${e.id}"></span>
-            <span>${esc(e.name)}${e.sides ? ' <span class="tag">sides</span>' : ''}${e.impact === 'high' ? ' <span class="tag">jumps</span>' : ''}</span>
+            <span>${esc(e.name)}${e.sides ? ' <span class="tag">sides</span>' : ''}${e.impact === 'high' ? ' <span class="tag">jumps</span>' : ''}${placeTag(e)}</span>
             ${icon.plus(16)}
           </button>`).join('')}
       </div>`;
@@ -366,7 +432,7 @@ function editorView(id) {
     const input = root.querySelector(`.stepper[data-field="${field}"] input`);
     if (input && document.activeElement !== input) input.value = draft[field];
     if (field === 'rounds') lastRounds = draft.rounds;
-    if (field === 'work') root.querySelectorAll('.sec-input input').forEach((i) => (i.placeholder = draft.work));
+    if (field === 'work') root.querySelectorAll('.sec-input input[placeholder]').forEach((i) => (i.placeholder = draft.work));
     refreshTotal();
   };
 
@@ -379,7 +445,7 @@ function editorView(id) {
       input.value = draft[field];
       return;
     }
-    const cat = e.target.closest('[data-cat]');
+    const cat = e.target.closest('[role="tab"][data-cat]');
     if (cat) {
       pickerCat = cat.dataset.cat;
       renderPicker();
@@ -407,6 +473,15 @@ function editorView(id) {
     } else if (act === 'remove' && i >= 0) {
       draft.items.splice(i, 1);
       renderMoves();
+    } else if (act === 'unit' && i >= 0) {
+      const it = draft.items[i];
+      if (it.reps != null) delete it.reps;
+      else {
+        it.reps = 10;
+        delete it.work;
+      }
+      renderMoves();
+      root.querySelector(`li[data-i="${i}"] .sec-input input`)?.focus();
     } else if (act === 'save') {
       draft.name = $('#f-name').value.trim() || (source ? draft.name : 'My loop');
       if (!draft.items.length) {
@@ -430,7 +505,9 @@ function editorView(id) {
     const li = e.target.closest('li[data-i]');
     if (li && e.target.matches('.sec-input input')) {
       const it = draft.items[Number(li.dataset.i)];
-      if (e.target.value === '') delete it.work;
+      if (it.reps != null) {
+        if (e.target.value !== '') it.reps = clampInt(e.target.value, LIMITS.reps, it.reps);
+      } else if (e.target.value === '') delete it.work;
       else it.work = clampInt(e.target.value, LIMITS.work, draft.work);
       refreshTotal();
     }
@@ -447,9 +524,13 @@ function editorView(id) {
     // Snap clamped values back into number fields when they lose focus.
     const stepper = e.target.closest('.stepper');
     if (stepper) e.target.value = draft[stepper.dataset.field];
-    if (e.target.matches('.sec-input input') && e.target.value !== '') {
+    if (e.target.matches('.sec-input input')) {
       const it = draft.items[Number(e.target.closest('li').dataset.i)];
-      e.target.value = it.work ?? '';
+      e.target.value = it.reps ?? it.work ?? '';
+    }
+    if (e.target.id === 'f-pace') {
+      draft.pace = e.target.value;
+      refreshTotal();
     }
   };
 
@@ -524,6 +605,11 @@ function playerView(id) {
   const fig = showFig ? attachFigure($('#p-fig'), plan.segmentAt(0).exercise.id) : null;
 
   const voice = (t) => !muted && settings.voice && say(t);
+  const countAloud = (t) => !muted && settings.voice && sayIfIdle(t);
+  let repsDone = 0;
+  const showReps = (seg) => {
+    ui.sec.innerHTML = `${Math.min(seg.reps, repsDone + 1)}<small>/${seg.reps}</small>`;
+  };
   const tone = (k) => !muted && settings.beeps && beep[k]();
   const vibe = (p) => settings.vibrate && buzz(p);
 
@@ -551,7 +637,7 @@ function playerView(id) {
       setNext('');
       voice(`Get ready. First up, ${ex.name}.`);
     } else if (seg.kind === 'work') {
-      ui.phase.textContent = 'Work';
+      ui.phase.textContent = seg.reps ? `Work · ${seg.reps} reps` : 'Work';
       ui.name.textContent = ex.name;
       ui.cue.textContent = ex.cue;
       if (seg.swappedFrom) ui.swap.textContent = `Low-impact swap for ${seg.swappedFrom.name}`;
@@ -559,7 +645,12 @@ function playerView(id) {
       setNext(seg.upNext ? `<span>Next</span> ${esc(seg.upNext.name)}` : '<span>Last one.</span> Finish strong!');
       tone('go');
       vibe(200);
-      voice(seg.upNext ? ex.name : `Last one. ${ex.name}.`);
+      const what = seg.reps ? `${seg.reps} ${ex.name}` : ex.name;
+      voice(seg.upNext ? what : `Last one. ${what}.`);
+      if (seg.reps) {
+        repsDone = 0;
+        showReps(seg);
+      }
     } else if (seg.kind === 'rest') {
       ui.phase.textContent = 'Rest · Up next';
       ui.name.textContent = ex.name;
@@ -580,6 +671,7 @@ function playerView(id) {
   });
 
   engine.on('second', (sec, seg) => {
+    if (seg.reps) return; // counted moves show reps, not seconds
     ui.sec.textContent = sec;
     if (sec <= 3 && sec >= 1 && seg.duration > 3) tone('count');
     // With no rest coming, give a spoken heads-up before switching moves.
@@ -587,6 +679,24 @@ function playerView(id) {
       const following = plan.segmentAt(engine.index + 1);
       if (following?.kind === 'work') voice(`Next, ${seg.upNext.name}.`);
     }
+  });
+
+  // Counted reps: tick and count out loud as each rep completes, and keep the
+  // stick figure moving in time with the count.
+  engine.on('tick', (remaining, seg) => {
+    if (!seg.reps) return;
+    const elapsed = seg.duration - remaining;
+    const done = Math.min(seg.reps, Math.floor(elapsed / seg.tempo + 1e-6));
+    if (done !== repsDone) {
+      const advanced = done > repsDone;
+      repsDone = done;
+      showReps(seg);
+      if (advanced && done < seg.reps) {
+        tone('tick');
+        countAloud(String(done));
+      }
+    }
+    fig?.syncReps(elapsed, seg.tempo);
   });
 
   engine.on('halfway', () => {
@@ -840,6 +950,13 @@ function settingsView() {
     <section class="panel">
       <h2>Workouts</h2>
       ${toggle('showMoves', 'Move animations', 'Show a stick figure demonstrating each move')}
+      ${toggle('warmupFirst', 'Warm-up first', 'Put warm-ups at the top of the list when you have not trained for a while')}
+      <div class="field-row" id="warmup-gap" ${st.warmupFirst === false ? 'hidden' : ''}>
+        <span class="field-label"><b>Still warm for</b><small>After this long, warm-ups move back to the top</small></span>
+        <select data-key="warmupGapHours">
+          ${[1, 2, 3, 4, 6, 12].map((n) => `<option value="${n}" ${(st.warmupGapHours ?? 2) === n ? 'selected' : ''}>${plural(n, 'hour')}</option>`).join('')}
+        </select>
+      </div>
       ${toggle('lowImpact', 'Low-impact swaps', 'Replace jumping moves with quieter versions everywhere')}
       <div class="field-row">
         <span class="field-label"><b>Get-ready countdown</b><small>Time to get in position before the first move</small></span>
@@ -864,6 +981,7 @@ function settingsView() {
     const key = e.target.dataset.key;
     if (key) {
       store.setSettings({ [key]: e.target.type === 'checkbox' ? e.target.checked : Number(e.target.value) });
+      if (key === 'warmupFirst') $('#warmup-gap').hidden = !e.target.checked;
       toast('Saved');
     }
     if (e.target.dataset.act === 'import' && e.target.files[0]) {

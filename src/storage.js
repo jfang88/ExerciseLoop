@@ -9,6 +9,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   vibrate: true,
   lowImpact: false,
   showMoves: true,
+  warmupFirst: true,
+  warmupGapHours: 2,
   prep: 10,
 });
 

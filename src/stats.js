@@ -55,3 +55,14 @@ export function dailyTotals(history, n = 28, now = Date.now()) {
   }
   return out;
 }
+
+/**
+ * Whether you are still warm from a recent workout.
+ * Warm-up routines go first on the home screen when you are not.
+ */
+export function warmupStatus(history, gapHours = 2, now = Date.now()) {
+  const last = history.reduce((m, h) => Math.max(m, h.at || 0), 0);
+  if (!last) return { warm: false, last: null, minutesAgo: null };
+  const minutesAgo = Math.max(0, Math.round((now - last) / 60000));
+  return { warm: now - last < gapHours * 3600 * 1000, last, minutesAgo };
+}

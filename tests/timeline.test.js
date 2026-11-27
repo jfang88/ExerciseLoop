@@ -113,13 +113,51 @@ test('empty routines are rejected', () => {
   assert.throws(() => createPlan({ items: [] }), /no moves/);
 });
 
-test('Nitric Oxide Dump is four standing moves, three quick rounds', () => {
+test('Nitric Oxide Dump counts 10 reps of four standing moves, three rounds', () => {
   const plan = createPlan(byId('no-dump'), { prep: 0 });
   const work = plan.segments.filter((s) => s.kind === 'work');
   assert.equal(work.length, 12);
   assert.deepEqual(work.slice(0, 4).map((s) => s.exercise.id), ['squats', 'arm-raises', 'arm-jacks', 'shoulder-press']);
-  assert.ok(work.every((s) => s.exercise.impact === 'low'));
-  assert.equal(plan.total, 3 * 60 + 2 * 5);
+  assert.ok(work.every((s) => s.reps === 10 && s.exercise.impact === 'low' && !s.exercise.place));
+  // duration = reps x seconds-per-rep: 15 + 10 + 10 + 12 = 47s a round
+  assert.deepEqual(work.slice(0, 4).map((s) => s.duration), [15, 10, 10, 12]);
+  assert.equal(plan.total, 3 * 47 + 2 * 5);
+});
+
+test('rep pace scales counted moves but not timed ones', () => {
+  const r = { work: 30, rest: 0, rounds: 1, items: [{ id: 'squats', reps: 10 }, { id: 'march' }] };
+  const at = (pace) => createPlan({ ...r, pace }, { prep: 0 }).segments.map((s) => s.duration);
+  assert.deepEqual(at('steady'), [15, 30]);
+  assert.deepEqual(at('slow'), [19.5, 30]);
+  assert.deepEqual(at('fast'), [11.3, 30]);
+  assert.equal(createPlan({ ...r, pace: 'bogus' }, { prep: 0 }).routine.pace, 'steady');
+});
+
+test('reps survive normalisation and are clamped', () => {
+  const n = normalizeRoutine({ items: [{ id: 'squats', reps: 500 }, { id: 'march', reps: '' }, { id: 'calf-raises', reps: 0 }] });
+  assert.deepEqual(n.items, [{ id: 'squats', reps: 100 }, { id: 'march' }, { id: 'calf-raises', reps: 1 }]);
+});
+
+test('Original 7 is the 2013 circuit: 12 moves, 30s on, 10s transitions', () => {
+  const plan = createPlan(byId('original-7'), { prep: 0 });
+  const ids = plan.segments.filter((s) => s.kind === 'work').map((s) => s.exercise.id);
+  assert.deepEqual(ids, ['jumping-jacks', 'wall-sit', 'push-ups', 'crunches', 'step-ups', 'squats', 'triceps-dips', 'plank', 'high-knees', 'lunges', 'push-up-rotation', 'side-plank']);
+  assert.equal(plan.total, 12 * 30 + 11 * 10);
+  assert.ok(plan.segments.some((s) => s.exercise.place === 'floor'));
+  assert.ok(plan.segments.some((s) => s.exercise.place === 'chair'));
+});
+
+test('only the Original 7 uses floor or chair moves', () => {
+  for (const p of PRESETS) {
+    const off = p.items.filter((it) => EXERCISES[it.id].place);
+    if (p.id === 'original-7') assert.ok(off.length > 0);
+    else assert.deepEqual(off, [], `${p.id} should be all standing`);
+  }
+});
+
+test('Warm-Up 2 is two minutes and both warm-ups are flagged', () => {
+  assert.equal(routineSeconds(byId('warm-up-2')), 120);
+  assert.deepEqual(PRESETS.filter((p) => p.warmup).map((p) => p.id), ['warm-up-2', 'warm-up-3']);
 });
 
 test('formatTime', () => {

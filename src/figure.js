@@ -9,6 +9,10 @@
 // Angles are in degrees in screen space: 0 = pointing down, 90 = pointing
 // right (the way a side-view figure faces), 180 = up, -90 = left.
 // Coordinates: hip starts at (0, 0) and the floor is at y = 45.
+//
+// Optional per-move fields: `reps` (reps per animation loop, for syncing to a
+// rep count), `wall` (x of a wall), `chair` ({ x1, x2, seat, back }), `floor`
+// (the figure lies or kneels on the floor), `knees`/`elbows` (bend directions).
 
 export const LEN = Object.freeze({ thigh: 23, shin: 22, torso: 30, upper: 16, fore: 15, neck: 4, head: 7.5 });
 export const GROUND = 45;
@@ -69,49 +73,49 @@ const DEFS = {
     { hip: [0, 3], arms: sym(155, 168), feet: symF(20) },
     { hip: [0, -5], arms: sym(95, 100), feet: symF(13, 41) },
   ] },
-  'step-jacks': { view: 'front', period: 2, frames: [
+  'step-jacks': { reps: 2, view: 'front', period: 2, frames: [
     { arms: sym(14, 8), feet: symF(6) },
     { hip: [3, 3], arms: sym(155, 168), feet: [[-6, G], [22, G]] },
     { arms: sym(14, 8), feet: symF(6) },
     M(1),
   ] },
-  'high-knees': { view: 'side', period: 0.75, frames: [
+  'high-knees': { reps: 2, view: 'side', period: 0.75, frames: [
     { hip: [0, -2], torso: 176, arms: [[35, 150], [-40, 60]], feet: [[0, 43], [15, 21]] },
     { hip: [0, 0], torso: 177, arms: [[0, 90], [0, 90]], feet: [[0, G], [1, G]] },
     M(0),
     { hip: [0, 0], torso: 177, arms: [[0, 90], [0, 90]], feet: [[1, G], [0, G]] },
   ] },
-  march: { view: 'side', period: 1.7, frames: [
+  march: { reps: 2, view: 'side', period: 1.7, frames: [
     { arms: [[25, 110], [-25, 20]], feet: [[0, G], [13, 26]] },
     { arms: [[0, 6], [0, 6]], feet: [[-1, G], [1, G]] },
     M(0),
     { arms: [[0, 6], [0, 6]], feet: [[1, G], [-1, G]] },
   ] },
-  'butt-kicks': { view: 'side', period: 0.75, frames: [
+  'butt-kicks': { reps: 2, view: 'side', period: 0.75, frames: [
     { hip: [0, -2], arms: [[30, 140], [-30, 70]], feet: [[1, 43], [-8, 2]] },
     { hip: [0, 0], arms: [[0, 90], [0, 90]], feet: [[0, G], [1, G]] },
     M(0),
     { hip: [0, 0], arms: [[0, 90], [0, 90]], feet: [[1, G], [0, G]] },
   ] },
-  'hamstring-curls': { view: 'side', period: 1.8, frames: [
+  'hamstring-curls': { reps: 2, view: 'side', period: 1.8, frames: [
     { arms: [[80, 85], [84, 88]], feet: [[-1, G], [1, G]] },
     { arms: [[-20, 80], [-20, 80]], feet: [[0, G], [-8, 4]] },
     { arms: [[80, 85], [84, 88]], feet: [[-1, G], [1, G]] },
     M(1),
   ] },
-  skaters: { view: 'front', period: 1.6, frames: [
+  skaters: { reps: 2, view: 'front', period: 1.6, frames: [
     { hip: [13, 8], torso: 168, arms: [[50, 70], [65, 45]], feet: [[5, 39], [16, G]] },
     { hip: [0, -2], arms: sym(20, 10), feet: symF(8, 40) },
     M(0),
     { hip: [0, -2], arms: sym(20, 10), feet: symF(8, 40) },
   ] },
-  'skater-steps': { view: 'front', period: 2, frames: [
+  'skater-steps': { reps: 2, view: 'front', period: 2, frames: [
     { hip: [9, 6], torso: 172, arms: [[40, 60], [55, 40]], feet: [[0, G], [14, G]] },
     { hip: [0, 2], arms: sym(15, 8), feet: symF(7) },
     M(0),
     { hip: [0, 2], arms: sym(15, 8), feet: symF(7) },
   ] },
-  'shadow-boxing': { view: 'side', period: 1.2, base: { hip: [0, 2], torso: 178, feet: [[-7, G], [7, G]] }, frames: [
+  'shadow-boxing': { reps: 2, view: 'side', period: 1.2, base: { hip: [0, 2], torso: 178, feet: [[-7, G], [7, G]] }, frames: [
     { arms: [[25, 165], [30, 160]] },
     { hip: [1, 1], arms: [[25, 165], [92, 90]] },
     { arms: [[25, 165], [30, 160]] },
@@ -121,7 +125,7 @@ const DEFS = {
     { arms: sym(14, 8), feet: symF(6) },
     { arms: sym(155, 168), feet: symF(6) },
   ] },
-  'fast-feet': { view: 'front', period: 0.36, base: { hip: [0, 9], arms: sym(30, -15) }, frames: [
+  'fast-feet': { reps: 2, view: 'front', period: 0.36, base: { hip: [0, 9], arms: sym(30, -15) }, frames: [
     { feet: [[-10, 41], [10, G]] },
     { feet: [[-10, G], [10, 41]] },
   ] },
@@ -147,19 +151,19 @@ const DEFS = {
     { hip: [-16, 23], arms: [[85, 88], [90, 92]], feet: [[5, G], [7, G]] },
     { hip: [-16, 23.6], arms: [[83, 86], [88, 90]], feet: [[5, G], [7, G]] },
   ] },
-  'reverse-lunges': { view: 'side', period: 2.6, frames: [
+  'reverse-lunges': { reps: 2, view: 'side', period: 2.6, frames: [
     STAND_ARMS,
     { hip: [-2, 16], arms: [[10, 20], [-5, 10]], feet: [[7, G], [-26, G]] },
     STAND_ARMS,
     M(1),
   ] },
-  'side-lunges': { view: 'front', period: 2.6, base: { arms: CLASPED_FRONT }, frames: [
+  'side-lunges': { reps: 2, view: 'front', period: 2.6, base: { arms: CLASPED_FRONT }, frames: [
     { feet: symF(9) },
     { hip: [11, 15], torso: 176, feet: [[-16, G], [22, G]] },
     { feet: symF(9) },
     M(1),
   ] },
-  'curtsy-lunges': { view: 'front', period: 2.8, base: { arms: CLASPED_FRONT }, frames: [
+  'curtsy-lunges': { reps: 2, view: 'front', period: 2.8, base: { arms: CLASPED_FRONT }, frames: [
     { feet: symF(7) },
     { hip: [-4, 12], feet: [[-6, G], [-18, 42]] },
     { feet: symF(7) },
@@ -183,7 +187,7 @@ const DEFS = {
   ] },
 
   // Core
-  'knee-to-elbow': { view: 'side', period: 1.8, frames: [
+  'knee-to-elbow': { reps: 2, view: 'side', period: 1.8, frames: [
     { arms: HANDS_BEHIND_HEAD_SIDE, feet: [[-1, G], [1, G]] },
     { hip: [0, 0], torso: 145, head: 150, arms: [[125, -130], [60, -153]], feet: [[0, G], [11, 7]] },
     { arms: HANDS_BEHIND_HEAD_SIDE, feet: [[-1, G], [1, G]] },
@@ -193,7 +197,7 @@ const DEFS = {
     { feet: symF(7) },
     { hip: [-2, 0], torso: 162, arms: [[-125, 120], [75, -150]], feet: [[-8, G], [24, 22]] },
   ] },
-  'torso-twists': { view: 'front', period: 1.6, base: { feet: symF(9) }, frames: [
+  'torso-twists': { reps: 2, view: 'front', period: 1.6, base: { feet: symF(9) }, frames: [
     { arms: [[95, 95], [60, 110]] },
     M(0),
   ] },
@@ -201,7 +205,7 @@ const DEFS = {
     { torso: 172, arms: [[135, 150], [155, 165]] },
     { hip: [0, 7], torso: 194, arms: [[-30, -20], [-45, -35]] },
   ] },
-  'standing-side-bend': { view: 'front', period: 2.8, frames: [
+  'standing-side-bend': { reps: 2, view: 'front', period: 2.8, frames: [
     { torso: 198, arms: [[-8, -4], [200, 210]] },
     { arms: sym(10, 4) },
     M(0),
@@ -233,7 +237,7 @@ const DEFS = {
     { arms: sym(98, 98) },
     { arms: sym(90, 84) },
   ] },
-  'overhead-punches': { view: 'front', period: 0.9, base: { hip: [0, 1], feet: symF(9) }, frames: [
+  'overhead-punches': { reps: 2, view: 'front', period: 0.9, base: { hip: [0, 1], feet: symF(9) }, frames: [
     { arms: [[-32, -172], [176, 178]] },
     { arms: [[-176, -178], [32, 172]] },
   ] },
@@ -241,7 +245,7 @@ const DEFS = {
     { arms: [[-48, -50], [-52, -54]] },
     { arms: [[-62, -64], [-66, -68]] },
   ] },
-  'arm-raises': { view: 'side', period: 1.1, frames: [
+  'arm-raises': { reps: 2, view: 'side', period: 1.1, frames: [
     { arms: [[0, 3], [90, 90]] },
     { arms: [[90, 90], [0, 3]] },
   ] },
@@ -291,6 +295,46 @@ const DEFS = {
   'deep-breathing': { view: 'front', period: 9, frames: [
     { arms: sym(14, 8) },
     { arms: sym(160, 172) },
+  ] },
+
+  // Floor and chair moves (Original 7)
+  'push-ups': { view: 'side', period: 2, floor: true, elbows: [[-1, -0.5], [-1, -0.5]], frames: [
+    { hip: [-8.4, 25.6], torso: 115.5, hands: [[17, 44.5], [17, 44.5]], feet: [[-52, 44.5], [-52, 44.5]] },
+    { hip: [-5.2, 36.9], torso: 98.4, hands: [[17, 44.5], [17, 44.5]], feet: [[-52, 43.9], [-52, 43.9]] },
+  ] },
+  'push-up-rotation': { view: 'side', period: 3.6, floor: true, elbows: [[-1, -0.5], [-1, -0.5]], frames: [
+    { hip: [-8.4, 25.6], torso: 115.5, hands: [[17, 44.5], [17, 44.5]], feet: [[-52, 44.5], [-52, 44.5]] },
+    { hip: [-5.2, 36.9], torso: 98.4, hands: [[17, 44.5], [17, 44.5]], feet: [[-52, 43.9], [-52, 43.9]] },
+    { hip: [-8.4, 25.6], torso: 115.5, hands: [[17, 44.5], [17, 44.5]], feet: [[-52, 44.5], [-52, 44.5]] },
+    { hip: [-8.4, 26], torso: 116.5, hands: [[17, 44.5], null], arms: [[0, 0], [176, 180]], feet: [[-52, 44.5], [-52, 44.5]] },
+  ] },
+  crunches: { view: 'side', period: 2, floor: true, knees: [[0, -1], [0, -1]], base: { feet: [[15, G], [17, G]] }, frames: [
+    { hip: [-2, 41.3], torso: -90, arms: [[-140, -30], [-140, -30]] },
+    { hip: [-2, 41.3], torso: -125, arms: [[-175, -65], [-175, -65]] },
+  ] },
+  plank: { view: 'side', period: 3, floor: true, base: { hands: [[29, 44], [29, 44]], feet: [[-58, 44], [-58, 44]] }, frames: [
+    { hip: [-11.9, 34.4], torso: 101.7 },
+    { hip: [-11.9, 33.6], torso: 102.4 },
+  ] },
+  'side-plank': { view: 'side', period: 3, floor: true, base: { feet: [[-58, 44], [-58, 44]] }, frames: [
+    { hip: [-11.9, 33.4], torso: 103, hands: [[29, 44], null], arms: [[0, 0], [176, 180]] },
+    { hip: [-11.9, 31.8], torso: 104.5, hands: [[29, 44], null], arms: [[0, 0], [178, 182]] },
+  ] },
+  'step-ups': { view: 'side', period: 3, chair: { x1: 10, x2: 32, seat: 30, back: 'right' }, frames: [
+    { hip: [-6, 0], feet: [[-7, G], [-5, G]], arms: [[0, 5], [0, 5]] },
+    { hip: [2, 1], torso: 172, feet: [[-5, G], [16, 30]], arms: [[-20, 40], [30, 100]] },
+    { hip: [17, -15], feet: [[15, 30], [18, 30]], arms: [[0, 5], [0, 5]] },
+    { hip: [2, 1], torso: 172, feet: [[-5, G], [16, 30]], arms: [[30, 100], [-20, 40]] },
+  ] },
+  'triceps-dips': { view: 'side', period: 2.2, elbows: [[-1, 0], [-1, 0]], chair: { x1: -34, x2: -10, seat: 30, back: 'left' }, base: { hands: [[-11, 29], [-11, 29]], feet: [[20, G], [22, G]] }, frames: [
+    { hip: [-9, 26] },
+    { hip: [-9, 37] },
+  ] },
+  lunges: { reps: 2, view: 'side', period: 2.8, frames: [
+    STAND_ARMS,
+    { hip: [6, 15], arms: [[0, 5], [0, 5]], feet: [[-12, G], [24, G]] },
+    STAND_ARMS,
+    M(1),
   ] },
 };
 
@@ -488,13 +532,14 @@ export function attachFigure(container, id, { playing = true } = {}) {
   svg.setAttribute('focusable', 'false');
   svg.innerHTML = `
     <line class="fig-wall" y1="${VIEWBOX.y + 4}" y2="${GROUND + 3.5}"/>
+    <path class="fig-prop"/>
     <line class="fig-ground" x1="-54" x2="54" y1="${GROUND + 3.5}" y2="${GROUND + 3.5}"/>
     <g class="fig-far"><polyline class="fig-limb"/><polyline class="fig-limb"/></g>
     <path class="fig-torso"/>
     <polyline class="fig-limb"/>
     <circle class="fig-head" r="${LEN.head}"/>
     <polyline class="fig-limb"/>`;
-  const [wall, , far, torso, nearLeg, head, nearArm] = svg.children;
+  const [wall, prop, , far, torso, nearLeg, head, nearArm] = svg.children;
   const [farLeg, farArm] = far.children;
   container.replaceChildren(svg);
 
@@ -510,8 +555,16 @@ export function attachFigure(container, id, { playing = true } = {}) {
       this.id = newId;
       this.move = getMove(newId);
       this.t = 0;
+      this.period = null;
       this.dirty = true;
       svg.setAttribute('class', `fig fig-${this.move.view}`);
+      const c = this.move.chair;
+      if (c) {
+        const foot = GROUND + 3.5;
+        const xb = c.back === 'left' ? c.x1 : c.x2;
+        prop.setAttribute('d', `M${c.x1} ${c.seat}L${c.x2} ${c.seat}M${c.x1 + 1.5} ${c.seat}L${c.x1 + 1.5} ${foot}M${c.x2 - 1.5} ${c.seat}L${c.x2 - 1.5} ${foot}M${xb} ${c.seat}L${xb} ${c.seat - 17}`);
+        prop.style.display = '';
+      } else prop.style.display = 'none';
       if (this.move.wall != null) {
         wall.setAttribute('x1', this.move.wall);
         wall.setAttribute('x2', this.move.wall);
@@ -526,10 +579,16 @@ export function attachFigure(container, id, { playing = true } = {}) {
     pause() {
       this.playing = false;
     },
+    /** Lock the animation to a rep count: one rep every `tempo` seconds. */
+    syncReps(elapsed, tempo) {
+      this.period = tempo * (this.move.reps || 1);
+      this.t = elapsed;
+      this.dirty = true;
+    },
     draw() {
       this.dirty = false;
       const m = this.move;
-      const phase = reducedMotion?.matches ? 1 / m.frames.length : this.t / m.period;
+      const phase = reducedMotion?.matches ? 1 / m.frames.length : this.t / (this.period || m.period);
       const s = skeleton(m, poseAt(m, phase));
       farLeg.setAttribute('points', pts(s.legs[0]));
       farArm.setAttribute('points', pts(s.arms[0]));
