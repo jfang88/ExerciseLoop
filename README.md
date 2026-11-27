@@ -66,7 +66,11 @@ npm test
 
 The live app is served by **GitHub Pages** at <https://jfang88.github.io/ExerciseLoop/>, built from the `main` branch root (**Settings → Pages → Deploy from a branch**). Every push to `main` redeploys automatically, usually within a minute or two. You can follow it in the **Actions** tab under "pages build and deployment".
 
-When you change any shipped file, bump `VERSION` in `sw.js`. Installed copies then fetch the new version instead of serving the old cache.
+When you change any shipped file, bump `VERSION` in both `sw.js` and `src/version.js` (a test checks they match). How updates reach phones:
+
+- The app checks the server for the latest files every time it opens online, and uses its saved copy only when offline or when the network is slow.
+- When a new version is ready, open copies reload into it automatically and show "Updated to vN". If a workout or its summary is on screen, the reload waits until you leave it.
+- The current version is shown at the bottom of **Settings**.
 
 It's a static site with relative paths, so it also runs from any other static host (Netlify, Cloudflare Pages, Vercel) with no build command.
 
@@ -77,7 +81,7 @@ Use HTTPS so the service worker (offline mode), wake lock and install prompt wor
 ```
 index.html            App shell
 styles.css            All styles (light and dark themes, player, landscape layout)
-sw.js                 Service worker (offline cache). Bump VERSION when you ship changes
+sw.js                 Service worker: network-first with offline fallback, auto-update. Bump VERSION with src/version.js
 manifest.webmanifest  PWA manifest
 src/
   app.js              Router and views (home, routine, editor, player, done, history, settings)
@@ -90,7 +94,8 @@ src/
   storage.js          localStorage persistence, export and import
   stats.js            Streaks, weekly totals, and "still warm?" for warm-up ordering
   icons.js            Inline SVG icons
-tests/                Node built-in test runner (timeline, engine, stats, storage, figure)
+  version.js          App version (shown in Settings; matches sw.js)
+tests/                Node built-in test runner (timeline, engine, stats, storage, figure, coach, release)
 scripts/serve.js      Local dev server
 ```
 

@@ -9,12 +9,19 @@ import { summarize, dailyTotals, dayKey, warmupStatus } from './stats.js';
 import { beep, say, sayCount, flushCounts, hush, buzz, unlockAudio, keepAwake } from './coach.js';
 import { icon } from './icons.js';
 import { attachFigure, hydrateFigures } from './figure.js';
+import { VERSION } from './version.js';
 
 const root = document.getElementById('app');
 const nav = document.getElementById('tabs');
 let cleanup = null;
 let armed = false; // set by a Start tap so the player can begin without a second tap
 let lastSession = null;
+let pendingUpdate = null; // a new version is ready; reload once no workout is on screen
+
+function applyPendingUpdate() {
+  if (!pendingUpdate || /^#\/(play|done)/.test(location.hash)) return;
+  location.replace(`${location.pathname}?updated=${encodeURIComponent(pendingUpdate)}${location.hash}`);
+}
 
 // ---------- helpers ----------
 
@@ -979,7 +986,7 @@ function settingsView() {
         <button class="btn small danger" data-act="reset">Reset everything</button>
       </div>
     </section>
-    <p class="fine">Exercise Loop · Check with a doctor before starting a new exercise programme. Stop if you feel pain, dizziness or shortness of breath.</p>`;
+    <p class="fine">Exercise Loop ${VERSION} · Check with a doctor before starting a new exercise programme. Stop if you feel pain, dizziness or shortness of breath.</p>`;
 
   root.onchange = async (e) => {
     const key = e.target.dataset.key;
@@ -1058,6 +1065,7 @@ function render() {
     const section = hash.startsWith('#/history') ? 'history' : hash.startsWith('#/settings') ? 'settings' : 'home';
     nav.querySelectorAll('a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === section));
     if (!hash.startsWith('#/play')) window.scrollTo(0, 0);
+    applyPendingUpdate(); // e.g. leaving a workout that an update arrived during
     return;
   }
   location.replace('#/');
@@ -1072,7 +1080,22 @@ window.addEventListener('hashchange', render);
 render();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  // The service worker says when a new version is ready (see sw.js). Reload
+  // into it right away, or once any workout on screen is finished.
+  navigator.serviceWorker.onmessage = (e) => {
+    if (e.data?.type !== 'new-version') return;
+    e.ports[0]?.postMessage({ ok: true });
+    pendingUpdate = e.data.version;
+    applyPendingUpdate();
+  };
+  // Check for a new version on every open.
+  navigator.serviceWorker.register('./sw.js').then((reg) => reg.update()).catch(() => {});
+}
+
+// Just reloaded into a new version: say so, and tidy the URL.
+if (new URLSearchParams(location.search).has('updated')) {
+  history.replaceState(null, '', location.pathname + location.hash);
+  toast(`Updated to ${VERSION}`);
 }
 
 // Exposed for debugging in the console.
