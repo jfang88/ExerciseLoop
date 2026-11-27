@@ -24,6 +24,7 @@ Pick a routine, press start, and a voice coach talks you through each move with 
 - **Coaching**: spoken move names and "switch sides" cues, 3-2-1 beeps, vibration on Android, and the screen stays awake during a workout.
 - **Low-impact mode**: one switch replaces every jumping move with a quieter version.
 - **History**: day streak, minutes this week, a 4-week activity grid and a session log. Ending a workout early saves the work you did.
+- **Works on any screen**: phones (portrait and landscape), tablets and desktops. On a laptop or tablet the timer is sized to read from across the room.
 - **Works offline** and can be installed to your home screen (PWA). Everything is stored on your device, and you can export or import a backup in Settings.
 
 ## Inspiration and sources
