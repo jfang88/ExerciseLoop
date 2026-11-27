@@ -56,31 +56,59 @@ export const beep = {
   },
 };
 
+// Rep counts waiting for the coach to finish talking.
+const pendingCounts = [];
+
+function speak(text, rate) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = rate;
+  u.pitch = 1;
+  globalThis.speechSynthesis.speak(u);
+}
+
+/** Say something now, interrupting anything in progress. */
 export function say(text) {
+  pendingCounts.length = 0; // counts from the previous move are stale now
   try {
     const s = globalThis.speechSynthesis;
     if (!s || !text) return;
     s.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 1.05;
-    u.pitch = 1;
-    s.speak(u);
+    speak(text, 1.05);
   } catch {
     /* no speech */
   }
 }
 
-/** Speak only if nothing else is being said (used for rep counts). */
-export function sayIfIdle(text) {
+/**
+ * Count a rep out loud without ever dropping a number. If the coach is
+ * mid-sentence, the number waits and is spoken as soon as it finishes; if
+ * several pile up they are spoken together ("2, 3") so the count catches up.
+ */
+export function sayCount(n) {
+  pendingCounts.push(n);
+  flushCounts();
+}
+
+/** Speak any waiting counts once the coach is quiet. Call it often (every tick). */
+export function flushCounts() {
+  if (!pendingCounts.length) return;
   try {
-    if (globalThis.speechSynthesis?.speaking) return;
+    const s = globalThis.speechSynthesis;
+    if (!s) {
+      pendingCounts.length = 0;
+      return;
+    }
+    if (s.speaking || s.pending) return;
+    const text = pendingCounts.join(', ');
+    pendingCounts.length = 0;
+    speak(text, 1.2);
   } catch {
-    return;
+    pendingCounts.length = 0;
   }
-  say(text);
 }
 
 export function hush() {
+  pendingCounts.length = 0;
   try {
     globalThis.speechSynthesis?.cancel();
   } catch {

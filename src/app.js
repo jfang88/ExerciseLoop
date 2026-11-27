@@ -6,7 +6,7 @@ import { createPlan, formatTime, normalizeRoutine, resolveMoves, routineSeconds,
 import { WorkoutEngine } from './engine.js';
 import * as store from './storage.js';
 import { summarize, dailyTotals, dayKey, warmupStatus } from './stats.js';
-import { beep, say, sayIfIdle, hush, buzz, unlockAudio, keepAwake } from './coach.js';
+import { beep, say, sayCount, flushCounts, hush, buzz, unlockAudio, keepAwake } from './coach.js';
 import { icon } from './icons.js';
 import { attachFigure, hydrateFigures } from './figure.js';
 
@@ -605,7 +605,7 @@ function playerView(id) {
   const fig = showFig ? attachFigure($('#p-fig'), plan.segmentAt(0).exercise.id) : null;
 
   const voice = (t) => !muted && settings.voice && say(t);
-  const countAloud = (t) => !muted && settings.voice && sayIfIdle(t);
+  const countAloud = (n) => !muted && settings.voice && sayCount(n);
   let repsDone = 0;
   const showReps = (seg) => {
     ui.sec.innerHTML = `${Math.min(seg.reps, repsDone + 1)}<small>/${seg.reps}</small>`;
@@ -684,16 +684,20 @@ function playerView(id) {
   // Counted reps: tick and count out loud as each rep completes, and keep the
   // stick figure moving in time with the count.
   engine.on('tick', (remaining, seg) => {
+    flushCounts(); // speak any count that was waiting for the coach to finish
     if (!seg.reps) return;
     const elapsed = seg.duration - remaining;
     const done = Math.min(seg.reps, Math.floor(elapsed / seg.tempo + 1e-6));
     if (done !== repsDone) {
-      const advanced = done > repsDone;
+      const before = repsDone;
       repsDone = done;
       showReps(seg);
-      if (advanced && done < seg.reps) {
+      if (done > before && done < seg.reps) {
         tone('tick');
-        countAloud(String(done));
+        // Normally one rep at a time. After a short stall, count every number
+        // missed; after a long one (tab in the background), just the latest.
+        const from = done - before <= 3 ? before + 1 : done;
+        for (let n = from; n <= done; n++) countAloud(n);
       }
     }
     fig?.syncReps(elapsed, seg.tempo);
