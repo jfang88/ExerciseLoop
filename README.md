@@ -1,5 +1,9 @@
 # Exercise Loop
 
+### ▶ Start a workout: **[jfang88.github.io/ExerciseLoop](https://jfang88.github.io/ExerciseLoop/)**
+
+Open the link on your phone, tablet or computer. To use it like an app, add it to your home screen: on iPhone, tap Share then **Add to Home Screen**; on Android Chrome, open the **⋮** menu and choose **Add to Home screen** or **Install app**. After the first visit it works offline.
+
 A single-page web app for **standing interval workouts**: 7-minute-style circuits where nothing goes on the floor and you need no mat or equipment.
 
 Pick a routine, press start, and a voice coach talks you through each move with countdown beeps. Loops can be any length: set your own work and rest times, run several rounds with a short break between them (or go straight back in), or let it loop until you stop.
@@ -54,10 +58,11 @@ npm test
 
 ## Deploy
 
-It's a static site, so you can host the repository root anywhere.
+The live app is served by **GitHub Pages** at <https://jfang88.github.io/ExerciseLoop/>, built from the `main` branch root (**Settings → Pages → Deploy from a branch**). Every push to `main` redeploys automatically, usually within a minute or two. You can follow it in the **Actions** tab under "pages build and deployment".
 
-- **GitHub Pages**: open the repository's **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, then select `main` and `/ (root)`. The app will be live at `https://<user>.github.io/ExerciseLoop/`. All paths are relative, so it works from a subfolder.
-- Netlify, Cloudflare Pages and Vercel also work: drag and drop the folder, or connect the repository with no build command.
+When you change any shipped file, bump `VERSION` in `sw.js`. Installed copies then fetch the new version instead of serving the old cache.
+
+It's a static site with relative paths, so it also runs from any other static host (Netlify, Cloudflare Pages, Vercel) with no build command.
 
 Use HTTPS so the service worker (offline mode), wake lock and install prompt work.
 
