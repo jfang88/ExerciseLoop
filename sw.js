@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, serve it cache-first, refresh in the background.
 // Bump VERSION whenever shipped files change so clients pick up the new build.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `exerciseloop-${VERSION}`;
 const SHELL = [
   './',
@@ -14,6 +14,7 @@ const SHELL = [
   'src/coach.js',
   'src/engine.js',
   'src/exercises.js',
+  'src/figure.js',
   'src/icons.js',
   'src/presets.js',
   'src/stats.js',

@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   beeps: true,
   vibrate: true,
   lowImpact: false,
+  showMoves: true,
   prep: 10,
 });
 

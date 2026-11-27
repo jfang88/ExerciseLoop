@@ -22,6 +22,7 @@ A phone-first web app for short **standing** interval workouts. It works like th
 - Hash routing: `#/`, `#/r/:id`, `#/edit/:id`, `#/new`, `#/play/:id`, `#/done`, `#/history`, `#/settings`.
 - **timeline.js** compiles a routine into segments: `prep → work → rest → … → round-rest → …`. Endless routines generate segments on demand.
 - **engine.js** is a timestamp-driven state machine (idle → running ⇄ paused → finished or stopped). It emits `segment`, `second`, `halfway` and `end` events, which the UI and coach subscribe to. The clock can be injected, so it's fully unit-tested.
+- **figure.js** animates the stick figure. Each move is 2–4 keyframe poses (hip position, segment angles, foot and hand targets), blended with easing. Legs use two-bone inverse kinematics so feet stay planted, and limb lengths never change. One shared `requestAnimationFrame` loop drives every figure on screen.
 - **coach.js** wraps Web Audio beeps, Speech Synthesis, vibration and the Screen Wake Lock API. Every API is optional and degrades silently.
 - **storage.js** keeps settings, custom routines and history in versioned localStorage (`exerciseloop:v1`), with an in-memory fallback.
 - A service worker caches the app shell so it works offline and installs as a PWA.
@@ -38,14 +39,14 @@ A phone-first web app for short **standing** interval workouts. It works like th
 - [x] History with streak, weekly minutes, a 28-day activity grid and a session log
 - [x] Settings for voice, beeps, vibration, get-ready time, and backup export, import and reset
 - [x] Offline and installable (PWA), with light and dark themes
-- [x] 31 unit tests for the timeline, engine, stats and storage, run in CI
+- [x] Animated stick-figure demos for all 47 moves, in the player (with next-move previews during rests) and as list thumbnails. A Settings switch turns them off, and they respect reduce-motion
+- [x] 38 unit tests covering the timeline, engine, stats, storage and figure geometry (limb lengths, planted feet, frame bounds), run in CI
 
 ## Next: roadmap
 
 ### Near term
 - [ ] **Rep-based moves.** The Nitric Oxide Dump is really "10 reps", not "15 seconds". Add an optional rep count per move with a tap-to-advance "done" button, or a spoken rep counter.
 - [ ] **Daily reminders.** The NO Dump is meant to be repeated a few times a day. Add notification reminders at chosen times (Notifications API plus the service worker), with a "today: 2 of 3 done" counter on the home screen.
-- [ ] **Move illustrations.** Add a simple looping SVG or Lottie animation per exercise, so form is clear without reading.
 - [ ] **Voice options.** Let people pick the voice, rate and volume, and choose whether rest cues name the next move.
 - [ ] **Share a routine by link.** Encode the routine in the URL hash so friends can open it and save it.
 

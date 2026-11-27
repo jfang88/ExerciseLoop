@@ -195,6 +195,25 @@ select {
 .switch:checked { background: var(--accent); }
 .switch:checked::after { transform: translateX(20px); }
 
+/* Stick-figure demos */
+.fig { display: block; width: 100%; height: 100%; overflow: visible; }
+.fig .fig-limb, .fig .fig-torso { fill: none; stroke: currentColor; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
+.fig .fig-torso { stroke-width: 6; }
+.fig .fig-head { fill: currentColor; }
+.fig-side .fig-far { opacity: .42; }
+.fig .fig-ground, .fig .fig-wall { stroke: currentColor; stroke-width: 2; stroke-linecap: round; opacity: .3; }
+
+.thumb {
+  width: 56px; height: 56px; flex-shrink: 0; border-radius: 12px; padding: 3px;
+  color: var(--muted); background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.thumb.sm { width: 40px; height: 40px; border-radius: 9px; padding: 2px; }
+.thumb[data-cat="cardio"] { color: var(--c-cardio); }
+.thumb[data-cat="legs"] { color: var(--c-legs); }
+.thumb[data-cat="core"] { color: var(--c-core); }
+.thumb[data-cat="upper"] { color: var(--c-upper); }
+.thumb[data-cat="stretch"] { color: var(--c-stretch); }
+
 /* Move lists */
 .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
 .cat-cardio { background: var(--c-cardio); }
@@ -204,7 +223,7 @@ select {
 .cat-stretch { background: var(--c-stretch); }
 
 .move-list { list-style: none; margin: 0; padding: 0; counter-reset: mv; }
-.move-list li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); counter-increment: mv; }
+.move-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); counter-increment: mv; }
 .move-list li:first-child { border-top: 0; }
 .move-list .dot { margin-top: 7px; }
 .move-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -237,11 +256,11 @@ select {
 .filter button[aria-selected="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; max-height: 340px; overflow-y: auto; }
 .pick {
-  display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px;
+  display: flex; align-items: center; gap: 10px; text-align: left; padding: 6px 12px 6px 6px;
   border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: .92rem;
 }
 .pick span:nth-child(2) { flex: 1; }
-.pick svg { color: var(--muted); flex-shrink: 0; }
+.pick > svg { color: var(--muted); flex-shrink: 0; }
 .pick:active { transform: scale(.98); }
 
 /* Bottom action bar */
@@ -355,13 +374,21 @@ body.playing .app { padding: 0; max-width: none; }
   border: 0; padding: 0; background: none; color: inherit; border-radius: 50%;
   container-type: inline-size;
 }
-.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring > svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring-track { fill: none; stroke: rgb(255 255 255 / 20%); stroke-width: 6; }
 .ring-fill { fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; }
 .ring-num {
   position: absolute; inset: 0; display: grid; place-items: center;
   font-size: 40cqw; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.04em;
 }
+/* With move animations: figure in the upper ring, countdown below it. */
+.ring-fig { display: none; position: absolute; left: 22%; right: 22%; top: 13%; height: 50%; color: #fff; transition: opacity .3s ease; }
+.player.with-fig .ring-fig { display: block; }
+.player.with-fig .ring-num { inset: 61% 0 auto 0; display: block; text-align: center; line-height: 1; font-size: 21cqw; }
+.player.with-fig .ring-paused { bottom: auto; top: 9%; }
+.player.with-fig.phase-rest .ring-fig, .player.with-fig.phase-round-rest .ring-fig, .player.with-fig.phase-prep .ring-fig { opacity: .78; }
+.player.with-fig.is-paused .ring-fig { opacity: .5; }
+
 .ring-paused {
   position: absolute; left: 0; right: 0; bottom: 22%; font-size: .8rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
   opacity: 0; transition: opacity .2s ease;

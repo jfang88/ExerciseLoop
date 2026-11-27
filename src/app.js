@@ -8,6 +8,7 @@ import * as store from './storage.js';
 import { summarize, dailyTotals, dayKey } from './stats.js';
 import { beep, say, hush, buzz, unlockAudio, keepAwake } from './coach.js';
 import { icon } from './icons.js';
+import { attachFigure, hydrateFigures } from './figure.js';
 
 const root = document.getElementById('app');
 const nav = document.getElementById('tabs');
@@ -189,7 +190,7 @@ function detailView(id) {
       <ol class="move-list">
         ${moves.map((mv) => `
           <li>
-            <span class="dot cat-${mv.exercise.cat}" title="${esc(CATEGORIES[mv.exercise.cat]?.label)}"></span>
+            <span class="thumb" data-cat="${mv.exercise.cat}" data-fig="${esc(mv.exercise.id)}" title="${esc(CATEGORIES[mv.exercise.cat]?.label)}"></span>
             <div class="move-text">
               <b>${esc(mv.exercise.name)}${mv.exercise.sides ? ' <span class="tag">each side</span>' : ''}</b>
               <small>${esc(mv.exercise.cue)}</small>
@@ -210,6 +211,8 @@ function detailView(id) {
         : `<a class="btn" href="#/edit/${esc(r.id)}">Edit</a><button class="btn icon-only danger" data-act="delete" aria-label="Delete routine">${icon.trash(18)}</button>`}
       <button class="btn primary grow" data-act="start">${icon.play(18)} Start</button>
     </div>`;
+
+  hydrateFigures(root);
 
   const onClick = async (e) => {
     const act = e.target.closest('[data-act]')?.dataset.act;
@@ -345,11 +348,12 @@ function editorView(id) {
       <div class="pick-grid">
         ${list.map((e) => `
           <button type="button" class="pick" data-add="${e.id}" title="${esc(e.cue)}">
-            <span class="dot cat-${e.cat}"></span>
+            <span class="thumb sm" data-cat="${e.cat}" data-fig="${e.id}"></span>
             <span>${esc(e.name)}${e.sides ? ' <span class="tag">sides</span>' : ''}${e.impact === 'high' ? ' <span class="tag">jumps</span>' : ''}</span>
             ${icon.plus(16)}
           </button>`).join('')}
       </div>`;
+    hydrateFigures(el);
   };
 
   const syncRounds = () => {
@@ -465,10 +469,11 @@ function playerView(id) {
   let saveOnEnd = true;
   const R = 45;
   const C = 2 * Math.PI * R;
+  const showFig = settings.showMoves !== false;
 
   document.body.classList.add('playing');
   root.innerHTML = `
-    <div class="player phase-prep" id="player">
+    <div class="player phase-prep${showFig ? ' with-fig' : ''}" id="player">
       <div class="p-top">
         <button class="icon-btn" data-act="close" aria-label="End workout">${icon.close()}</button>
         <div class="p-progress">
@@ -483,6 +488,7 @@ function playerView(id) {
             <circle class="ring-track" cx="50" cy="50" r="${R}"/>
             <circle class="ring-fill" id="p-ring" cx="50" cy="50" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="0"/>
           </svg>
+          <span class="ring-fig" id="p-fig"></span>
           <span class="ring-num" id="p-sec">0</span>
           <span class="ring-paused">Paused</span>
         </button>
@@ -514,6 +520,8 @@ function playerView(id) {
     flash: $('#p-flash'), next: $('#p-next'), toggle: $('#p-toggle'), start: $('#p-start'),
     mute: root.querySelector('[data-act="mute"]'),
   };
+  // Stick-figure demo of the current move (or the next one during rests).
+  const fig = showFig ? attachFigure($('#p-fig'), plan.segmentAt(0).exercise.id) : null;
 
   const voice = (t) => !muted && settings.voice && say(t);
   const tone = (k) => !muted && settings.beeps && beep[k]();
@@ -530,7 +538,8 @@ function playerView(id) {
   };
 
   engine.on('segment', (seg) => {
-    ui.player.className = `player phase-${seg.kind}${engine.status === 'paused' ? ' is-paused' : ''}`;
+    ui.player.className = `player phase-${seg.kind}${showFig ? ' with-fig' : ''}${engine.status === 'paused' ? ' is-paused' : ''}`;
+    fig?.set(seg.exercise.id);
     ui.flash.textContent = '';
     ui.swap.textContent = '';
     ui.pos.textContent = posText(seg);
@@ -608,7 +617,10 @@ function playerView(id) {
     ui.player.classList.toggle('is-paused', paused);
     ui.toggle.innerHTML = paused ? icon.play(34) : icon.pause(34);
     ui.toggle.setAttribute('aria-label', paused ? 'Resume' : 'Pause');
-    if (paused) hush();
+    if (paused) {
+      hush();
+      fig?.pause();
+    } else fig?.play();
   });
 
   engine.on('end', (summary) => {
@@ -827,6 +839,7 @@ function settingsView() {
     </section>
     <section class="panel">
       <h2>Workouts</h2>
+      ${toggle('showMoves', 'Move animations', 'Show a stick figure demonstrating each move')}
       ${toggle('lowImpact', 'Low-impact swaps', 'Replace jumping moves with quieter versions everywhere')}
       <div class="field-row">
         <span class="field-label"><b>Get-ready countdown</b><small>Time to get in position before the first move</small></span>

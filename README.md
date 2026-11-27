@@ -24,6 +24,7 @@ Pick a routine, press start, and a voice coach talks you through each move with 
   | Warm-Up 3, Desk Break, Cool-Down 5 | Gentle mobility and standing stretches | 3–5 min |
 
 - **Routine builder**: choose from 47 standing moves (cardio, legs, core, upper body, stretches). Set work time, rest between moves (0 means straight into the next), rounds or "loop forever", rest between rounds, and per-move durations.
+- **Move animations**: an animated stick figure demonstrates every one of the 47 moves. It shows inside the countdown ring during a workout, previews the next move during rests, and appears as thumbnails in routine lists and the move picker. You can turn it off in Settings, and it holds a still pose if your device is set to reduce motion.
 - **Workout player**: a large countdown ring, the current move with a form cue, what's next, and the total time left. It changes colour for work, rest and round breaks. Pause, skip and back controls, plus keyboard shortcuts (Space, ← →, Esc).
 - **Coaching**: spoken move names and "switch sides" cues, 3-2-1 beeps, vibration on Android, and the screen stays awake during a workout.
 - **Low-impact mode**: one switch replaces every jumping move with a quieter version.
@@ -79,11 +80,12 @@ src/
   presets.js          Built-in routines
   timeline.js         Turns a routine into timed segments (finite or endless)
   engine.js           Drift-free workout timer (timestamp based; catches up after background tabs)
+  figure.js           Stick-figure animations: keyframe poses per move, IK for legs, SVG renderer
   coach.js            Beeps, speech, vibration, screen wake lock
   storage.js          localStorage persistence, export and import
   stats.js            Streaks and weekly totals
   icons.js            Inline SVG icons
-tests/                Node built-in test runner (timeline, engine, stats, storage)
+tests/                Node built-in test runner (timeline, engine, stats, storage, figure)
 scripts/serve.js      Local dev server
 ```
 
