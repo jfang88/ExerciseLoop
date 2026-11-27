@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, serve it cache-first, refresh in the background.
 // Bump VERSION whenever shipped files change so clients pick up the new build.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `exerciseloop-${VERSION}`;
 const SHELL = [
   './',

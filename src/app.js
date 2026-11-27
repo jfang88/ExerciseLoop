@@ -1,6 +1,6 @@
 // Exercise Loop: single-page app with hash routing and no build step.
 
-import { CATEGORIES, EXERCISE_LIST, EXERCISES, getExercise, lowImpactId } from './exercises.js';
+import { CATEGORIES, EXERCISE_LIST, EXERCISES, getExercise, lowImpactId, spokenName } from './exercises.js';
 import { PRESETS, COOL_DOWN_ID } from './presets.js';
 import { createPlan, formatTime, normalizeRoutine, resolveMoves, routineSeconds, roundSeconds, LIMITS, PACES, clampInt } from './timeline.js';
 import { WorkoutEngine } from './engine.js';
@@ -635,7 +635,7 @@ function playerView(id) {
       ui.name.textContent = ex.name;
       ui.cue.textContent = ex.cue;
       setNext('');
-      voice(`Get ready. First up, ${ex.name}.`);
+      voice(`Get ready. ${spokenName(ex)}.`);
     } else if (seg.kind === 'work') {
       ui.phase.textContent = seg.reps ? `Work · ${seg.reps} reps` : 'Work';
       ui.name.textContent = ex.name;
@@ -645,8 +645,8 @@ function playerView(id) {
       setNext(seg.upNext ? `<span>Next</span> ${esc(seg.upNext.name)}` : '<span>Last one.</span> Finish strong!');
       tone('go');
       vibe(200);
-      const what = seg.reps ? `${seg.reps} ${ex.name}` : ex.name;
-      voice(seg.upNext ? what : `Last one. ${what}.`);
+      // Just the short name ("Arm raises"); reps, cues and what's next are on screen.
+      voice(spokenName(ex));
       if (seg.reps) {
         repsDone = 0;
         showReps(seg);
@@ -658,7 +658,7 @@ function playerView(id) {
       setNext('');
       tone('rest');
       vibe([90, 60, 90]);
-      voice(seg.duration >= 8 ? `Rest. Next up, ${ex.name}.` : `Rest. ${ex.name} next.`);
+      voice(`Rest. ${spokenName(ex)} next.`);
     } else if (seg.kind === 'round-rest') {
       ui.phase.textContent = 'Round break';
       ui.name.textContent = plan.endless ? `Round ${seg.nextRound} next` : `Round ${seg.nextRound} of ${plan.rounds} next`;
@@ -666,7 +666,7 @@ function playerView(id) {
       setNext(`<span>Up next</span> ${esc(ex.name)}`);
       tone('rest');
       vibe([90, 60, 90]);
-      voice(`Round ${seg.round} done. Take a breather.`);
+      voice(`Round ${seg.round} done.`);
     }
   });
 
@@ -677,7 +677,7 @@ function playerView(id) {
     // With no rest coming, give a spoken heads-up before switching moves.
     if (seg.kind === 'work' && sec === 5 && seg.duration >= 15 && seg.upNext) {
       const following = plan.segmentAt(engine.index + 1);
-      if (following?.kind === 'work') voice(`Next, ${seg.upNext.name}.`);
+      if (following?.kind === 'work') voice(`Next, ${spokenName(seg.upNext)}.`);
     }
   });
 

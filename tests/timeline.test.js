@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlan, formatTime, normalizeRoutine, routineSeconds } from '../src/timeline.js';
 import { PRESETS } from '../src/presets.js';
-import { EXERCISES, lowImpactId } from '../src/exercises.js';
+import { EXERCISES, EXERCISE_LIST, lowImpactId, spokenName } from '../src/exercises.js';
 
 const byId = (id) => PRESETS.find((p) => p.id === id);
 
@@ -158,6 +158,15 @@ test('only the Original 7 uses floor or chair moves', () => {
 test('Warm-Up 2 is two minutes and both warm-ups are flagged', () => {
   assert.equal(routineSeconds(byId('warm-up-2')), 120);
   assert.deepEqual(PRESETS.filter((p) => p.warmup).map((p) => p.id), ['warm-up-2', 'warm-up-3']);
+});
+
+test('every move has a short spoken name: two words at most', () => {
+  for (const ex of EXERCISE_LIST) {
+    const words = spokenName(ex).trim().split(/\s+/);
+    assert.ok(words.length >= 1 && words.length <= 2, `${ex.id} is spoken as "${spokenName(ex)}"`);
+  }
+  assert.equal(spokenName(EXERCISES['arm-raises']), 'Arm raises');
+  assert.equal(spokenName(EXERCISES['squats']), 'Squats');
 });
 
 test('formatTime', () => {

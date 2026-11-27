@@ -26,11 +26,11 @@ Pick a routine, press start, and a voice coach talks you through each move with 
   | Desk Break, Cool-Down 5 | Gentle mobility and standing stretches | 3–5 min |
 
 - **Routine builder**: choose from 55 moves (cardio, legs, core, upper body, stretches). 47 are standing, plus the 8 floor and chair moves from the original circuit, which are tagged so you can spot them. Set work time, rest between moves (0 means straight into the next), rounds or "loop forever", rest between rounds, and per-move durations.
-- **Rep counting**: any move can count reps instead of seconds (tap the "s" next to its time to switch). The coach says "10 squats", ticks and counts each rep out loud, shows "3/10" in the ring, keeps the stick figure in time, and moves on after the last rep. A **Rep pace** setting (slow, steady or fast) adjusts the speed.
+- **Rep counting**: any move can count reps instead of seconds (tap the "s" next to its time to switch). The coach says "Squats", then ticks and counts each rep out loud, shows "3/10" in the ring, keeps the stick figure in time, and moves on after the last rep. A **Rep pace** setting (slow, steady or fast) adjusts the speed.
 - **Warm-up first**: if you haven't worked out for a while (2 hours by default), the warm-ups appear at the top of the home screen. Right after a workout you're still warm, so they drop to the bottom. You can change the time or turn this off in Settings.
 - **Move animations**: an animated stick figure demonstrates every one of the 55 moves. It shows inside the countdown ring during a workout, previews the next move during rests, and appears as thumbnails in routine lists and the move picker. You can turn it off in Settings, and it holds a still pose if your device is set to reduce motion.
 - **Workout player**: a large countdown ring, the current move with a form cue, what's next, and the total time left. It changes colour for work, rest and round breaks. Pause, skip and back controls, plus keyboard shortcuts (Space, ← →, Esc).
-- **Coaching**: spoken move names and "switch sides" cues, 3-2-1 beeps, vibration on Android, and the screen stays awake during a workout.
+- **Coaching**: short spoken cues of two words at most ("Arm raises", "Rest. Squats next."), "switch sides" calls, 3-2-1 beeps, vibration on Android, and the screen stays awake during a workout. The full move name, form tip and rep target stay on screen.
 - **Low-impact mode**: one switch replaces every jumping move with a quieter version.
 - **History**: day streak, minutes this week, a 4-week activity grid and a session log. Ending a workout early saves the work you did.
 - **Works on any screen**: phones (portrait and landscape), tablets and desktops. On a laptop or tablet the timer is sized to read from across the room.
