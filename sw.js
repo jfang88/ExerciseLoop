@@ -7,7 +7,7 @@
 //
 // Keep VERSION in step with src/version.js (a test checks this) and bump both
 // whenever shipped files change.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = `exerciseloop-${VERSION}`;
 const NETWORK_TIMEOUT_MS = 3000;
 const SHELL = [

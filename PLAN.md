@@ -42,7 +42,8 @@ A phone-first web app for short, mostly **standing** interval workouts. It works
 - [x] Animated stick-figure demos for all 55 moves, including a drawn chair and wall where needed, in the player (with next-move previews during rests) and as list thumbnails. A Settings switch turns them off, and they respect reduce-motion
 - [x] Rep counting: any move can count reps (spoken count, tick, "3/10" display, figure synced to the count), with a routine-level rep pace
 - [x] Warm-up first: warm-ups go to the top of the home screen after a break (2 hours by default, adjustable) and drop to the bottom right after a workout. A Settings switch turns this off
-- [x] 44 unit tests covering the timeline (including reps and pace), engine, stats (including warm-up status), storage and figure geometry (limb lengths, planted feet, frame bounds), run in CI
+- [x] OpenAPI 3.1 description (`openapi.yaml`) of the data formats, static files and screen links, generated from the source and checked against real data by the tests
+- [x] 61 unit tests covering the timeline (including reps and pace), engine, stats (including warm-up status), storage and figure geometry (limb lengths, planted feet, frame bounds), run in CI
 
 ## Next: roadmap
 
@@ -56,7 +57,7 @@ A phone-first web app for short, mostly **standing** interval workouts. It works
 - [ ] A shuffle option and a "surprise me" routine generator, filtered by duration, impact and focus area.
 - [ ] Optional warm-up and cool-down blocks attached to any routine.
 - [ ] Charts for weekly minutes over time and favourite moves.
-- [ ] Optional sync between devices (e.g. a small backend or a file in the user's own cloud drive).
+- [ ] Optional sync between devices (e.g. a small backend or a file in the user's own cloud drive). Any endpoints it adds should be described in `openapi.yaml`.
 - [ ] An accessibility pass: screen-reader announcements for each phase, a high-contrast theme and larger text.
 - [ ] Translations.
 

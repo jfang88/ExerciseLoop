@@ -14,6 +14,12 @@ export const DEFAULT_SETTINGS = Object.freeze({
   prep: 10,
 });
 
+/** Choices offered in Settings (also used by the OpenAPI description). */
+export const SETTING_OPTIONS = Object.freeze({
+  prep: Object.freeze([0, 5, 10, 15, 20]),
+  warmupGapHours: Object.freeze([1, 2, 3, 4, 6, 12]),
+});
+
 function blank() {
   return { settings: { ...DEFAULT_SETTINGS }, routines: [], history: [] };
 }

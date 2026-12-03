@@ -76,6 +76,33 @@ It's a static site with relative paths, so it also runs from any other static ho
 
 Use HTTPS so the service worker (offline mode), wake lock and install prompt work.
 
+## API description (OpenAPI)
+
+[`openapi.yaml`](openapi.yaml) is an [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) description of the app.
+
+Exercise Loop has **no server API**: it's a static site, and your routines, history and settings stay in your browser. So the file describes what does exist:
+
+- **Data formats** (`components.schemas`): `Routine` (with timed and counted moves), `HistoryEntry`, `Settings`, the `Backup` file from Settings → *Export backup*, the exercise library (`ExerciseId`, `Exercise`) and the built-in routine ids (`PresetId`). Use these to validate a backup, or to build routines in another tool and import them.
+- **Files served** (`paths`): the app shell, JavaScript modules, icons, manifest and service worker on GitHub Pages.
+- **Screens** (`x-client-routes`): hash links such as `#/play/no-dump` that open a screen directly.
+
+To view it:
+
+- Live copy: <https://jfang88.github.io/ExerciseLoop/openapi.yaml>
+- Interactive docs: open <https://editor.swagger.io/>, choose **File → Import URL** and paste the link above.
+
+The file is generated from the app source, so it can't drift from the code. Run this after changing exercises, routines, limits or settings:
+
+```bash
+npm run openapi
+```
+
+`npm test` fails if the file is out of date. It also checks the app's real data against the schemas: every built-in routine and exercise, the default settings, and a backup exported after a real workout. To lint it with an external OpenAPI validator as well:
+
+```bash
+npx @redocly/cli lint openapi.yaml
+```
+
 ## Project layout
 
 ```
@@ -83,6 +110,7 @@ index.html            App shell
 styles.css            All styles (light and dark themes, player, landscape layout)
 sw.js                 Service worker: network-first with offline fallback, auto-update. Bump VERSION with src/version.js
 manifest.webmanifest  PWA manifest
+openapi.yaml          OpenAPI 3.1 description: data formats and static files (generated)
 src/
   app.js              Router and views (home, routine, editor, player, done, history, settings)
   exercises.js        Exercise library (standing, plus tagged floor/chair moves), low-impact swaps, rep tempos
@@ -95,8 +123,9 @@ src/
   stats.js            Streaks, weekly totals, and "still warm?" for warm-up ordering
   icons.js            Inline SVG icons
   version.js          App version (shown in Settings; matches sw.js)
-tests/                Node built-in test runner (timeline, engine, stats, storage, figure, coach, release)
+tests/                Node built-in test runner (timeline, engine, stats, storage, figure, coach, release, openapi)
 scripts/serve.js      Local dev server
+scripts/build-openapi.js  Generates openapi.yaml from the source (npm run openapi)
 ```
 
 See [PLAN.md](PLAN.md) for the design notes and roadmap.

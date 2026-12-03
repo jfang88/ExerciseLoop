@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "openapi": "node scripts/build-openapi.js"
   },
   "engines": {
     "node": ">=20"

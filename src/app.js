@@ -965,14 +965,14 @@ function settingsView() {
       <div class="field-row" id="warmup-gap" ${st.warmupFirst === false ? 'hidden' : ''}>
         <span class="field-label"><b>Still warm for</b><small>After this long, warm-ups move back to the top</small></span>
         <select data-key="warmupGapHours">
-          ${[1, 2, 3, 4, 6, 12].map((n) => `<option value="${n}" ${(st.warmupGapHours ?? 2) === n ? 'selected' : ''}>${plural(n, 'hour')}</option>`).join('')}
+          ${store.SETTING_OPTIONS.warmupGapHours.map((n) => `<option value="${n}" ${(st.warmupGapHours ?? 2) === n ? 'selected' : ''}>${plural(n, 'hour')}</option>`).join('')}
         </select>
       </div>
       ${toggle('lowImpact', 'Low-impact swaps', 'Replace jumping moves with quieter versions everywhere')}
       <div class="field-row">
         <span class="field-label"><b>Get-ready countdown</b><small>Time to get in position before the first move</small></span>
         <select data-key="prep">
-          ${[0, 5, 10, 15, 20].map((n) => `<option value="${n}" ${st.prep === n ? 'selected' : ''}>${n ? `${n}s` : 'Off'}</option>`).join('')}
+          ${store.SETTING_OPTIONS.prep.map((n) => `<option value="${n}" ${st.prep === n ? 'selected' : ''}>${n ? `${n}s` : 'Off'}</option>`).join('')}
         </select>
       </div>
     </section>
